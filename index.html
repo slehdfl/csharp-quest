@@ -1,0 +1,3106 @@
+```html
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>C# 게임 코딩 퀘스트 - Unity 입문 모바일 학습</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#090E1A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Noto Sans KR & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* 기본 터치 및 스크롤 최적화 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #090E1A;
+      color: #E2E8F0;
+      font-family: 'Noto Sans KR', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 커스텀 슬라이더 (모바일 터치 편의성 강화) */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1E293B;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 3px solid #090E1A;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 3px solid #090E1A;
+      cursor: pointer;
+    }
+
+    /* 부드러운 화면 전환 및 RPG 애니메이션 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px) rotate(-2deg); }
+      40% { transform: translateX(7px) rotate(2deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .animate-hit {
+      animation: hitShake 0.35s ease-in-out;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      75% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.9); opacity: 1; }
+      100% { transform: translateY(-28px) scale(1.15); opacity: 0; }
+    }
+
+    .animate-float-dmg {
+      animation: floatUp 0.8s ease-out forwards;
+    }
+
+    /* 코드 블록 스크롤바 */
+    .code-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: #0F172A;
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    /* 가로 스크롤 숨기기 (카테고리 칩 등) */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- ==================== 상단 고정 헤더 (레벨/XP/진행률) ==================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-2xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- 로고 및 앱 타이틀 -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+            <span class="font-mono font-bold text-white text-sm tracking-tight">C#</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold text-white truncate tracking-tight">C# 게임 코딩 퀘스트</h1>
+            <p id="header-level-title" class="text-[11px] text-emerald-400 font-medium truncate">Lv.1 새싹 개발자</p>
+          </div>
+        </div>
+
+        <!-- XP 배지 + 사운드 + 초기화 버튼 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30">
+            <span class="text-xs">⚡</span>
+            <span id="header-xp" class="font-mono text-xs font-bold text-indigo-300">0 XP</span>
+          </div>
+
+          <button id="btn-sound-toggle" type="button" aria-label="효과음 켜기/끄기"
+            class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex items-center justify-center text-slate-300 active:scale-95 transition">
+            <span id="sound-icon" class="text-sm">🔊</span>
+          </button>
+
+          <button id="btn-open-reset" type="button" aria-label="학습 기록 초기화"
+            class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 hover:border-rose-500/50 hover:text-rose-400 flex items-center justify-center text-slate-400 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 전체 학습 진행률 바 -->
+      <div class="mt-2.5 flex items-center gap-2.5">
+        <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden">
+          <div id="header-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <span id="header-progress-text" class="font-mono text-[11px] font-semibold text-slate-400 shrink-0">0%</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 플로팅 토스트 알림 ==================== -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- ==================== 메인 컨텐츠 영역 ==================== -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 pb-28">
+
+    <!-- ########## TAB 1: 학습하기 ########## -->
+    <section id="tab-learn" class="space-y-4">
+      <!-- 1-A. 6단계 로드맵 뷰 -->
+      <div id="learn-roadmap-view" class="space-y-4 animate-fade-up">
+        <!-- 환영 및 학습 현황 배너 -->
+        <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 p-4 shadow-xl">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold mb-1.5">
+                🎮 Unity 1인 개발 필수 코스
+              </span>
+              <h2 class="text-lg font-extrabold text-white leading-snug">게임으로 배우는 C# 6단계</h2>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                슬라이더로 코드를 만져보고 RPG 화면의 변화를 바로 확인하세요. 스마트폰 터치만으로 퀴즈까지 끝낼 수 있어요!
+              </p>
+            </div>
+            <div class="shrink-0 text-right bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+              <div class="text-[10px] text-slate-400">완료 단계</div>
+              <div id="roadmap-completed-count" class="font-mono text-lg font-extrabold text-emerald-400">0/6</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6단계 카드 목록 컨테이너 -->
+        <div id="roadmap-cards" class="space-y-3"></div>
+      </div>
+
+      <!-- 1-B. 단계 상세 학습 뷰 -->
+      <div id="learn-detail-view" class="hidden space-y-5 animate-fade-up">
+        <!-- 상단 뒤로가기 및 단계 헤더 -->
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-back-roadmap" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white active:scale-95 transition">
+            <span>←</span> 로드맵으로
+          </button>
+          <span id="detail-stage-badge" class="px-2.5 py-1 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
+            STEP 1
+          </span>
+        </div>
+
+        <!-- 단계 제목 및 설명 -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <div class="flex items-center gap-3">
+            <div id="detail-icon" class="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center text-2xl shrink-0"></div>
+            <div>
+              <h2 id="detail-title" class="text-lg font-extrabold text-white"></h2>
+              <p id="detail-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 섹션 전환 서브탭 (개념 / 시뮬레이터 / 터치 퀴즈) -->
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-900 border border-slate-800">
+          <button data-subtab="concept" type="button"
+            class="subtab-btn py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+            📖 개념
+          </button>
+          <button data-subtab="simulator" type="button"
+            class="subtab-btn py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+            🕹️ 시뮬레이터
+          </button>
+          <button data-subtab="quiz" type="button"
+            class="subtab-btn py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+            🧩 퀴즈 <span id="subtab-quiz-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800">0/3</span>
+          </button>
+        </div>
+
+        <!-- (a) 핵심 개념 & Unity 팁 & 예제 코드 -->
+        <div id="subview-concept" class="space-y-4">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-1.5">
+              <span>💡</span> 핵심 개념 요약
+            </h3>
+            <div id="detail-concept-body" class="text-sm text-slate-200 leading-relaxed space-y-2.5"></div>
+          </div>
+
+          <!-- Unity 게임 개발 연결 팁 -->
+          <div class="rounded-2xl bg-indigo-950/40 border border-indigo-500/30 p-4 space-y-1.5">
+            <h3 class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+              <span>🎯</span> Unity 실전 연결 팁
+            </h3>
+            <p id="detail-unity-tip" class="text-xs sm:text-sm text-indigo-100/90 leading-relaxed"></p>
+          </div>
+
+          <!-- 컬러 문법 강조 C# 예제 코드 -->
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                <span id="detail-code-filename" class="font-mono text-[11px] text-slate-400 ml-1">Example.cs</span>
+              </div>
+              <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">C#</span>
+            </div>
+            <pre class="p-4 overflow-x-auto code-scroll font-mono text-xs sm:text-[13px] leading-relaxed"><code id="detail-example-code"></code></pre>
+          </div>
+
+          <!-- 다음 행동 유도 버튼 -->
+          <button id="btn-go-simulator" type="button"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            🕹️ 라이브 게임 시뮬레이터로 체험하기 →
+          </button>
+        </div>
+
+        <!-- (b) 라이브 게임 미니 시뮬레이터 -->
+        <div id="subview-simulator" class="hidden space-y-4">
+          <div id="simulator-mount" class="space-y-4"></div>
+          <button id="btn-go-quiz" type="button"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            🧩 터치 퀴즈 3문제 도전하기 (+XP) →
+          </button>
+        </div>
+
+        <!-- (c) 단계별 터치 퀴즈 (3문제) -->
+        <div id="subview-quiz" class="hidden space-y-4">
+          <!-- 퀴즈 진행 인디케이터 -->
+          <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-3">
+            <span class="text-xs font-bold text-slate-300">단계 퀴즈 진행</span>
+            <div id="quiz-dots" class="flex items-center gap-2"></div>
+          </div>
+          <!-- 퀴즈 카드 마운트 영역 -->
+          <div id="quiz-mount" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ########## TAB 2: 미니 연습장 ########## -->
+    <section id="tab-playground" class="hidden space-y-4 animate-fade-up">
+      <!-- 상단 타이틀 및 템플릿 선택 -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white flex items-center gap-1.5">
+              <span>⌨️</span> C# 미니 연습장
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">예제를 골라 숫자나 조건을 살짝 바꿔 실행해 보세요!</p>
+          </div>
+          <button id="btn-pg-reset" type="button"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300 hover:text-white active:scale-95 transition shrink-0">
+            코드 되돌리기
+          </button>
+        </div>
+
+        <!-- 게임 로직 템플릿 가로 칩 -->
+        <div id="pg-template-chips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- 스마트폰용 특수기호 퀵 키패드 -->
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold text-indigo-300">📱 스마트폰 퀵 키패드 (탭해서 입력)</span>
+          <span class="text-[10px] text-slate-500">커서 위치에 자동 삽입</span>
+        </div>
+        <div id="pg-quick-keys" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5"></div>
+      </div>
+
+      <!-- 코드 에디터 박스 -->
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
+        <div class="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800">
+          <span class="font-mono text-xs text-slate-400">GameScript.cs</span>
+          <span id="pg-line-count" class="font-mono text-[11px] text-slate-500">1줄</span>
+        </div>
+        <textarea id="pg-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          rows="12"
+          class="w-full p-3.5 bg-slate-950 text-slate-100 font-mono text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40 resize-y code-scroll"
+          placeholder="여기에 C# 코드를 작성하세요..."></textarea>
+      </div>
+
+      <!-- 실행 버튼 -->
+      <button id="btn-pg-run" type="button"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <span>▶</span> 코드 실행하기 (Run)
+      </button>
+
+      <!-- 실행 결과 콘솔 출력창 -->
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+          <span class="font-mono text-xs font-bold text-slate-300 flex items-center gap-1.5">
+            <span id="pg-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            콘솔 출력 (Console)
+          </span>
+          <button id="btn-pg-clear-console" type="button" class="text-[11px] text-slate-400 hover:text-slate-200">지우기</button>
+        </div>
+        <div id="pg-console-output" class="p-4 min-h-[110px] font-mono text-xs sm:text-sm space-y-1.5 text-slate-300">
+          <p class="text-slate-500">// 상단의 '코드 실행하기' 버튼을 누르면 결과가 여기에 표시됩니다.</p>
+        </div>
+      </div>
+
+      <!-- 지원 문법 안내 -->
+      <div class="rounded-xl bg-slate-900/60 border border-slate-800/80 p-3 text-[11px] text-slate-400 leading-relaxed">
+        <strong class="text-slate-300">💡 연습장 지원 기능:</strong>
+        <code class="text-emerald-400">int, float, string, bool</code> 변수, 사칙연산,
+        <code class="text-purple-400">if / else if / else</code>,
+        <code class="text-purple-400">for / while</code> 반복문, 배열(<code class="text-amber-300">[]</code>),
+        간단한 메서드, <code class="text-sky-400">Console.WriteLine()</code> 및 <code class="text-sky-400">Debug.Log()</code>를 지원하며 세미콜론 누락·괄호 짝 오류를 친절히 알려줍니다.
+      </div>
+    </section>
+
+    <!-- ########## TAB 3: 문법 사전 ########## -->
+    <section id="tab-dictionary" class="hidden space-y-4 animate-fade-up">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white flex items-center gap-1.5">
+            <span>📚</span> 게임 개발 C# 문법 사전
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">Unity에서 가장 자주 쓰는 기초 문법만 빠르게 찾아보세요.</p>
+        </div>
+
+        <!-- 검색 입력창 -->
+        <div class="relative">
+          <input id="dict-search" type="search" placeholder="예: float, if, List, Debug, 반복문..."
+            class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
+          <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+
+        <!-- 카테고리 필터 -->
+        <div id="dict-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- 사전 카드 목록 -->
+      <div id="dict-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- ==================== 하단 고정 탭 네비게이션 ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90">
+    <div class="max-w-2xl mx-auto grid grid-cols-3 gap-1 px-2 py-2">
+      <button data-tab="learn" type="button"
+        class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl transition active:scale-95">
+        <span class="text-lg leading-none mb-1">🎯</span>
+        <span class="text-[11px] font-bold">학습하기</span>
+      </button>
+      <button data-tab="playground" type="button"
+        class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl transition active:scale-95">
+        <span class="text-lg leading-none mb-1">⌨️</span>
+        <span class="text-[11px] font-bold">미니 연습장</span>
+      </button>
+      <button data-tab="dictionary" type="button"
+        class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl transition active:scale-95">
+        <span class="text-lg leading-none mb-1">📚</span>
+        <span class="text-[11px] font-bold">문법 사전</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== 진행 초기화 확인 모달 (confirm 대체) ==================== -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 shadow-2xl animate-pop">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-xl shrink-0">⚠️</div>
+        <div>
+          <h3 class="text-base font-extrabold text-white">학습 기록을 초기화할까요?</h3>
+          <p class="text-xs text-slate-400 mt-0.5">획득한 XP, 레벨, 퀴즈 완료 기록이 모두 처음 상태로 돌아갑니다.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-cancel-reset" type="button"
+          class="py-3 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 active:scale-95 transition">
+          취소
+        </button>
+        <button id="btn-confirm-reset" type="button"
+          class="py-3 rounded-xl bg-rose-500 text-white text-xs font-extrabold hover:bg-rose-600 active:scale-95 transition">
+          초기화하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 자바스크립트 애플리케이션 로직 ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. 효과음 유틸리티 (Web Audio API - 외부 파일 없이 경량 합성음 제공)
+       * ===================================================================== */
+      const SoundFX = {
+        ctx: null,
+        enabled: true,
+        init() {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        beep(freq = 440, duration = 0.08, type = 'sine', gainVal = 0.06, delay = 0) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+            gain.gain.setValueAtTime(gainVal, this.ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + delay);
+            osc.stop(this.ctx.currentTime + delay + duration);
+          } catch (e) {
+            // 오디오 컨텍스트 제한 환경 무시
+          }
+        },
+        tap() { this.beep(520, 0.04, 'triangle', 0.03); },
+        hit() { this.beep(150, 0.12, 'sawtooth', 0.06); },
+        heal() {
+          this.beep(523, 0.08, 'sine', 0.05, 0);
+          this.beep(659, 0.1, 'sine', 0.05, 0.07);
+        },
+        correct() {
+          this.beep(523.25, 0.09, 'triangle', 0.07, 0);
+          this.beep(659.25, 0.09, 'triangle', 0.07, 0.08);
+          this.beep(783.99, 0.16, 'triangle', 0.07, 0.16);
+        },
+        wrong() {
+          this.beep(240, 0.12, 'sawtooth', 0.05, 0);
+          this.beep(180, 0.18, 'sawtooth', 0.05, 0.11);
+        },
+        levelUp() {
+          [523, 659, 784, 1046].forEach((f, i) => this.beep(f, 0.12, 'triangle', 0.07, i * 0.08));
+        }
+      };
+
+      /* =====================================================================
+       * 2. C# 단일 패스 문법 하이라이터 (HTML 태그 오염 방지)
+       * ===================================================================== */
+      function highlightCSharp(code) {
+        const escaped = String(code)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        const tokenRegex = /(\/\/[^\n]*)|(\$?"(?:\\.|[^"\\])*")|(\b(?:int|float|double|string|bool|var|void|if|else|for|while|return|class|new|public|private|true|false|foreach|in|switch|case|break)\b)|(\b(?:Console|Debug|List|Monster|Player|Hero|MonoBehaviour|Vector3)\b)|(\b\d+(?:\.\d+)?[fF]?\b)|(\b[A-Za-z_]\w*(?=\s*\())/g;
+
+        return escaped.replace(tokenRegex, (match, comment, str, kw, type, num, func) => {
+          if (comment) return `<span class="text-slate-500 italic">${comment}</span>`;
+          if (str) return `<span class="text-emerald-400">${str}</span>`;
+          if (kw) return `<span class="text-purple-400 font-semibold">${kw}</span>`;
+          if (type) return `<span class="text-amber-300 font-medium">${type}</span>`;
+          if (num) return `<span class="text-orange-400">${num}</span>`;
+          if (func) return `<span class="text-sky-400">${func}</span>`;
+          return match;
+        });
+      }
+
+      /* =====================================================================
+       * 3. 6단계 게임 개발 맞춤 C# 커리큘럼 & 18개 터치 퀴즈 데이터
+       * ===================================================================== */
+      const STAGES = [
+        {
+          id: 1,
+          icon: '🧙‍♂️',
+          title: '변수와 자료형',
+          shortDesc: '캐릭터의 체력, 속도, 이름, 생존 상태를 담는 상자',
+          filename: 'HeroStats.cs',
+          concepts: [
+            '<strong>변수(Variable)</strong>는 게임 속 데이터를 저장해 두는 이름 붙은 상자입니다. 캐릭터의 체력이 줄어들거나 점수가 오를 때마다 이 상자 안의 값이 바뀝니다.',
+            'C#은 상자를 만들 때 어떤 종류의 데이터를 넣을지 <strong>자료형(Type)</strong>을 꼭 먼저 적어야 합니다.',
+            '<ul class="list-disc pl-5 space-y-1 text-slate-300 text-xs sm:text-sm">' +
+              '<li><code class="text-purple-400 font-mono">int</code> : 소수점이 없는 정수 (체력, 골드, 레벨)</li>' +
+              '<li><code class="text-purple-400 font-mono">float</code> : 소수점이 있는 실수 — 숫자 뒤에 꼭 <code class="text-orange-400 font-mono">f</code>를 붙여요! (이동 속도, 쿨타임)</li>' +
+              '<li><code class="text-purple-400 font-mono">string</code> : 큰따옴표 <code class="text-emerald-400 font-mono">""</code>로 감싼 글자 (캐릭터 이름, 대사)</li>' +
+              '<li><code class="text-purple-400 font-mono">bool</code> : 참(<code class="text-purple-400 font-mono">true</code>) 또는 거짓(<code class="text-purple-400 font-mono">false</code>) (생존 여부, 점프 가능 여부)</li>' +
+            '</ul>'
+          ],
+          unityTip: 'Unity에서 변수 앞에 public을 붙이면(예: public int hp = 100;), 코드를 매번 고치지 않아도 유니티 에디터의 Inspector 창에서 마우스로 숫자를 바로 조절하며 밸런스를 테스트할 수 있어요!',
+          exampleCode: `// 주인공 캐릭터의 기본 능력치 변수 선언
+string heroName = "용사 루나";
+int hp = 100;
+float moveSpeed = 5.5f;   // float 뒤에는 반드시 f!
+bool isAlive = true;
+
+// 콘솔에 상태 출력하기
+Console.WriteLine($"이름: {heroName}");
+Console.WriteLine($"체력: {hp} / 속도: {moveSpeed}");
+Console.WriteLine($"생존 여부: {isAlive}");`,
+          quizzes: [
+            {
+              id: 's1_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: '캐릭터의 이동 속도(소수점 5.5f)를 저장하려고 합니다. 알맞은 자료형 블록을 탭해 빈칸을 채우세요.',
+              codeParts: ['', ' moveSpeed = 5.5f;'],
+              blanks: ['float'],
+              choices: ['int', 'float', 'string', 'bool'],
+              explanation: '소수점이 있는 실수를 저장할 때는 float 자료형을 사용합니다. C#에서는 5.5f처럼 숫자 끝에 f를 붙여 float임을 알려줍니다.'
+            },
+            {
+              id: 's1_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: '아래 코드를 실행했을 때 콘솔에 출력되는 최종 체력은 얼마일까요?',
+              code: `int hp = 100;
+int damage = 35;
+hp = hp - damage;
+Console.WriteLine(hp);`,
+              options: ['100', '35', '65', '135'],
+              answerIndex: 2,
+              explanation: '처음에 hp는 100이었고, hp - damage(100 - 35) 결과인 65가 다시 hp 변수에 덮어씌워져 65가 출력됩니다.'
+            },
+            {
+              id: 's1_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '아래 코드에서 자료형 규칙을 어겨 에러가 발생하는 줄을 직접 탭해서 찾아보세요!',
+              lines: [
+                'string name = "슬라임";',
+                'int hp = "50";',
+                'float speed = 3.2f;',
+                'bool isBoss = false;'
+              ],
+              bugLineIndex: 1,
+              explanation: '2번 줄에서 정수형(int) 변수 hp에 큰따옴표로 감싼 문자열 "50"을 넣어서 에러가 납니다. int hp = 50; 처럼 따옴표를 빼야 합니다!'
+            }
+          ]
+        },
+        {
+          id: 2,
+          icon: '⚔️',
+          title: '연산자와 조건문',
+          shortDesc: 'if / else로 치명타 계산과 게임 오버 판정하기',
+          filename: 'BattleRule.cs',
+          concepts: [
+            '게임의 모든 규칙("체력이 0 이하이면 게임 오버", "치명타면 데미지 2배")은 <strong>조건문(if / else if / else)</strong>으로 만듭니다.',
+            '괄호 <code class="font-mono text-sky-400">( )</code> 안의 조건이 <code class="font-mono text-purple-400">true</code>일 때만 중괄호 <code class="font-mono text-sky-400">{ }</code> 안의 코드가 실행됩니다.',
+            '<ul class="list-disc pl-5 space-y-1 text-slate-300 text-xs sm:text-sm">' +
+              '<li><code class="text-amber-300 font-mono">==</code> : 두 값이 같은지 비교 (주의: <code class="font-mono">=</code> 하나는 값을 넣는 대입!)</li>' +
+              '<li><code class="text-amber-300 font-mono">&lt;= , &gt;=</code> : 이하 / 이상 비교</li>' +
+              '<li><code class="text-amber-300 font-mono">&amp;&amp;</code> (그리고, AND) / <code class="text-amber-300 font-mono">||</code> (또는, OR)</li>' +
+            '</ul>'
+          ],
+          unityTip: 'Unity에서는 Update() 안에서 if (Input.GetKeyDown(KeyCode.Space)) 처럼 키 입력을 검사하거나, 몬스터와 부딪혔을 때 HP가 0 이하인지 체크하는 데 조건문을 수백 번 쓰게 됩니다.',
+          exampleCode: `int hp = 40;
+int damage = 25;
+bool isCritical = true;
+
+// 치명타라면 데미지 2배 적용
+if (isCritical)
+{
+    damage = damage * 2;
+}
+
+hp = hp - damage;
+
+if (hp <= 0)
+{
+    Console.WriteLine("GAME OVER!");
+}
+else if (hp <= 30)
+{
+    Console.WriteLine("위험! 포션이 필요합니다.");
+}
+else
+{
+    Console.WriteLine("안전하게 버텼습니다!");
+}`,
+          quizzes: [
+            {
+              id: 's2_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: '체력(hp)이 0 이하일 때 게임 오버가 되도록 조건문의 비교 연산자를 채워보세요.',
+              codeParts: ['if (hp ', ' 0)\n{\n    Console.WriteLine("GAME OVER");\n}'],
+              blanks: ['<='],
+              choices: ['<=', '>=', '==', '='],
+              explanation: '체력이 0이거나 마이너스(음수)로 떨어졌을 때 모두 게임 오버 처리해야 하므로 "이하"를 뜻하는 <= 연산자가 가장 안전합니다.'
+            },
+            {
+              id: 's2_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: '현재 hp가 25일 때, 아래 조건문을 실행하면 어떤 문장이 출력될까요?',
+              code: `int hp = 25;
+if (hp <= 0)
+    Console.WriteLine("사망");
+else if (hp <= 30)
+    Console.WriteLine("위험!");
+else
+    Console.WriteLine("건강함");`,
+              options: ['사망', '위험!', '건강함', '아무것도 출력 안 됨'],
+              answerIndex: 1,
+              explanation: 'hp(25)는 0 이하가 아니므로 첫 번째 if는 건너뛰고, 두 번째 조건(hp <= 30)이 참이므로 "위험!"이 출력됩니다.'
+            },
+            {
+              id: 's2_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '입문자가 가장 자주 하는 조건문 실수가 숨어 있어요! 잘못된 줄을 탭해 보세요.',
+              lines: [
+                'int keyCount = 1;',
+                'if (keyCount = 1)',
+                '{',
+                '    Console.WriteLine("보물 상자 열림!");',
+                '}'
+              ],
+              bugLineIndex: 1,
+              explanation: '2번 줄에서 같음을 비교할 때는 =가 아니라 ==를 써야 합니다! = 하나만 쓰면 keyCount에 1을 대입하려는 뜻이 되어 C#에서 컴파일 오류가 발생합니다.'
+            }
+          ]
+        },
+        {
+          id: 3,
+          icon: '👾',
+          title: '반복문 (for / while)',
+          shortDesc: '몬스터 웨이브 소환과 연속 콤보 자동 처리',
+          filename: 'MonsterWave.cs',
+          concepts: [
+            '몬스터 10마리를 생성하려고 똑같은 코드를 10번 복사·붙여넣기 할 수는 없겠죠? 같은 동작을 여러 번 돌릴 때 <strong>반복문</strong>을 사용합니다.',
+            '<strong class="text-emerald-400">for문</strong>은 "정확히 N번 반복"할 때 가장 많이 쓰입니다. <code class="font-mono text-xs text-sky-300">for (시작값; 조건; 증가)</code> 순서로 적습니다.',
+            '<strong class="text-indigo-400">while문</strong>은 "특정 조건이 참인 동안 계속" 반복합니다. 단, 언젠가 조건이 거짓이 되도록 값을 바꿔주지 않으면 <strong>무한 루프</strong>에 빠져 게임이 멈춥니다!'
+          ],
+          unityTip: 'Unity에서 스테이지가 시작될 때 for문으로 적 프리팹(Instantiate)을 여러 마리 배치하거나, 타일맵의 가로·세로 격자를 채울 때 반복문이 필수적으로 쓰입니다.',
+          exampleCode: `int waveSize = 4;
+
+// 1번부터 4번까지 몬스터 소환하기
+for (int i = 1; i <= waveSize; i++)
+{
+    Console.WriteLine($"슬라임 #{i} 등장!");
+}
+
+// 마나가 남았을 때만 스킬 연사
+int mana = 30;
+while (mana >= 10)
+{
+    Console.WriteLine("파이어볼 발사!");
+    mana -= 10;  // 마나를 줄여야 무한 루프 방지!
+}`,
+          quizzes: [
+            {
+              id: 's3_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: '슬라임을 정확히 5마리(i = 0, 1, 2, 3, 4) 소환하도록 for문의 빈칸 2개를 순서대로 탭해 채우세요.',
+              codeParts: ['for (int i = 0; i ', ' 5; ', ')\n{\n    Console.WriteLine("슬라임 소환!");\n}'],
+              blanks: ['<', 'i++'],
+              choices: ['<', '>', 'i++', 'i--'],
+              explanation: 'i가 0부터 시작해 5보다 작을 때(< 5)까지 1씩 증가(i++)하면 0, 1, 2, 3, 4 총 5번 정확히 실행됩니다.'
+            },
+            {
+              id: 's3_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: '3연타 콤보 공격이 끝난 뒤 총 누적 데미지(total)는 얼마일까요?',
+              code: `int total = 0;
+for (int i = 0; i < 3; i++)
+{
+    total += 15;
+}
+Console.WriteLine(total);`,
+              options: ['15', '30', '45', '60'],
+              answerIndex: 2,
+              explanation: 'i가 0, 1, 2일 때 총 3번 반복하면서 total에 15씩 더해지므로 15 × 3 = 45가 출력됩니다.'
+            },
+            {
+              id: 's3_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '아래 코드는 끝나지 않는 무한 루프에 빠져 게임이 멈춰버립니다! 원인이 되는 줄을 탭하세요.',
+              lines: [
+                'int combo = 1;',
+                'while (combo <= 3)',
+                '{',
+                '    Console.WriteLine("타격!");',
+                '    combo--;',
+                '}'
+              ],
+              bugLineIndex: 4,
+              explanation: '5번 줄에서 combo--로 숫자가 1 → 0 → -1로 계속 작아지기 때문에 combo <= 3 조건이 영원히 참이 됩니다. combo++;로 바꿔야 합니다!'
+            }
+          ]
+        },
+        {
+          id: 4,
+          icon: '🎒',
+          title: '배열과 리스트',
+          shortDesc: '인벤토리 아이템과 퀘스트 목록을 한 번에 관리',
+          filename: 'Inventory.cs',
+          concepts: [
+            '아이템이 20개 있을 때 <code class="font-mono text-xs">item1, item2...</code> 변수를 20개 만드는 대신, 데이터를 일렬로 묶어 관리하는 <strong>배열([])</strong>과 <strong>리스트(List&lt;T&gt;)</strong>를 씁니다.',
+            '가장 중요한 규칙: 프로그래밍에서 번호(인덱스)는 1이 아니라 <strong>0부터 시작</strong>합니다! 첫 번째 아이템은 <code class="font-mono text-emerald-400">items[0]</code>입니다.',
+            '<ul class="list-disc pl-5 space-y-1 text-slate-300 text-xs sm:text-sm">' +
+              '<li><strong>배열 (<code class="font-mono text-amber-300">string[]</code>)</strong> : 크기가 고정됨 (예: 퀵슬롯 4칸). 개수는 <code class="font-mono">.Length</code></li>' +
+              '<li><strong>리스트 (<code class="font-mono text-amber-300">List&lt;string&gt;</code>)</strong> : 아이템을 <code class="font-mono">.Add()</code>로 추가하고 <code class="font-mono">.Remove()</code>로 자유롭게 삭제! 개수는 <code class="font-mono">.Count</code></li>' +
+            '</ul>'
+          ],
+          unityTip: 'Unity 게임에서는 아이템을 줍고 버리는 인벤토리나 현재 화면에 살아 있는 적 목록처럼 개수가 수시로 변하므로 배열보다 List<T>를 훨씬 자주 사용합니다.',
+          exampleCode: `// 크기가 자유로운 인벤토리 리스트 만들기
+List<string> bag = new List<string>();
+bag.Add("체력 포션");  // 인덱스 [0]
+bag.Add("철검");       // 인덱스 [1]
+bag.Add("나무 방패");  // 인덱스 [2]
+
+Console.WriteLine("첫 번째 아이템: " + bag[0]);
+Console.WriteLine("총 보유 개수: " + bag.Count);
+
+// for문과 함께 모든 아이템 출력하기
+for (int i = 0; i < bag.Count; i++)
+{
+    Console.WriteLine($"슬롯[{i}]: {bag[i]}");
+}`,
+          quizzes: [
+            {
+              id: 's4_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: '인벤토리 배열에서 첫 번째 아이템인 "체력 포션"을 꺼내려고 합니다. 알맞은 인덱스를 채우세요.',
+              codeParts: ['string[] bag = { "체력 포션", "불의 검" };\nConsole.WriteLine(bag[', ']);'],
+              blanks: ['0'],
+              choices: ['0', '1', '2', '-1'],
+              explanation: 'C#의 배열과 리스트는 항상 0번 인덱스부터 시작합니다. bag[0]은 "체력 포션", bag[1]은 "불의 검"입니다.'
+            },
+            {
+              id: 's4_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: '아래 코드를 실행하면 콘솔에 무엇이 출력될까요?',
+              code: `List<string> skills = new List<string>();
+skills.Add("대시");
+skills.Add("파이어볼");
+skills.Add("방어막");
+Console.WriteLine(skills.Count);`,
+              options: ['2', '3', '파이어볼', '방어막'],
+              answerIndex: 1,
+              explanation: '리스트에 3개의 스킬을 Add() 했으므로, 리스트의 총 개수를 알려주는 skills.Count는 3을 반환합니다.'
+            },
+            {
+              id: 's4_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '게임 실행 중 IndexOutOfRange(범위 초과) 에러가 터지는 줄을 찾아 탭하세요!',
+              lines: [
+                'string[] weapons = { "단검", "활" };',
+                'Console.WriteLine(weapons[0]);',
+                'Console.WriteLine(weapons[1]);',
+                'Console.WriteLine(weapons[2]);'
+              ],
+              bugLineIndex: 3,
+              explanation: '아이템이 2개일 때 유효한 인덱스는 0과 1뿐입니다! 4번 줄의 weapons[2]는 존재하지 않는 3번째 칸에 접근해 에러가 발생합니다.'
+            }
+          ]
+        },
+        {
+          id: 5,
+          icon: '⚡',
+          title: '메서드 (함수)',
+          shortDesc: 'Attack(), TakeDamage()처럼 동작을 묶어 재사용',
+          filename: 'HeroActions.cs',
+          concepts: [
+            '<strong>메서드(Method)</strong>는 "공격하기", "피해 입기", "체력 회복"처럼 자주 쓰는 기능에 이름을 붙여 묶어 둔 코드 블록입니다.',
+            '메서드는 3가지 요소로 이루어집니다: <strong>반환형</strong>(결과를 돌려주는지) + <strong>이름</strong> + <strong>매개변수</strong>(전달받을 재료).',
+            '<ul class="list-disc pl-5 space-y-1 text-slate-300 text-xs sm:text-sm">' +
+              '<li><code class="text-purple-400 font-mono">void</code> : 실행만 하고 돌려줄 결과값이 없을 때 (예: <code class="font-mono">void Jump()</code>)</li>' +
+              '<li><code class="text-purple-400 font-mono">int / float</code> 등 : 계산 결과를 <code class="text-purple-400 font-mono">return</code>으로 돌려줄 때 (예: <code class="font-mono">int CalcDamage(int atk)</code>)</li>' +
+            '</ul>'
+          ],
+          unityTip: 'Unity 스크립트를 처음 열면 보이는 Start()와 Update()도 모두 메서드입니다! 또한 UI 버튼을 클릭했을 때 실행할 기능을 연결하려면 public void OnClickStart()처럼 메서드로 만들어야 합니다.',
+          exampleCode: `int hp = 100;
+
+// 1. 돌려줄 값이 없는 void 메서드
+void Heal(int amount)
+{
+    hp += amount;
+    Console.WriteLine($"체력 +{amount} 회복! (현재: {hp})");
+}
+
+// 2. 결과를 return으로 돌려주는 메서드
+int TakeDamage(int dmg)
+{
+    hp -= dmg;
+    if (hp < 0) hp = 0;
+    return hp;
+}
+
+// 메서드 호출(실행)하기
+int leftHp = TakeDamage(30);
+Console.WriteLine("남은 체력: " + leftHp);
+Heal(20);`,
+          quizzes: [
+            {
+              id: 's5_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: '결과값을 return하지 않고 점프 동작만 수행하는 메서드를 만들 때 사용하는 키워드는 무엇일까요?',
+              codeParts: ['', ' Jump()\n{\n    Console.WriteLine("점프!");\n}'],
+              blanks: ['void'],
+              choices: ['void', 'int', 'return', 'new'],
+              explanation: '메서드가 별도의 결과값을 반환(return)하지 않을 때는 반환형 자리에 "비어 있다"는 뜻의 void를 적습니다.'
+            },
+            {
+              id: 's5_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: '치명타 계산 메서드를 호출했을 때 출력되는 값은 얼마일까요?',
+              code: `int CritDamage(int baseAtk)
+{
+    return baseAtk * 2;
+}
+int result = CritDamage(25);
+Console.WriteLine(result);`,
+              options: ['25', '27', '50', '100'],
+              answerIndex: 2,
+              explanation: '매개변수 baseAtk에 25가 전달되고, 25 * 2의 결과인 50이 return되어 result 변수에 저장됩니다.'
+            },
+            {
+              id: 's5_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '반환형과 return 문이 서로 맞지 않아 컴파일 오류가 나는 줄을 찾아 탭하세요!',
+              lines: [
+                'void GetGoldBonus(int gold)',
+                '{',
+                '    int bonus = gold + 50;',
+                '    return bonus;',
+                '}'
+              ],
+              bugLineIndex: 0,
+              explanation: '4번 줄에서 정수(bonus)를 return하고 있는데 1번 줄의 반환형이 void로 되어 있습니다. void 대신 int GetGoldBonus(...)로 고쳐야 합니다!'
+            }
+          ]
+        },
+        {
+          id: 6,
+          icon: '🏗️',
+          title: '클래스와 객체 (OOP)',
+          shortDesc: 'Monster 설계도 하나로 다양한 적을 찍어내는 원리',
+          filename: 'MonsterClass.cs',
+          concepts: [
+            '<strong>클래스(Class)</strong>는 붕어빵 틀(설계도)이고, <strong>객체(Object / 인스턴스)</strong>는 그 틀로 실제 게임 세상에 찍어낸 붕어빵(몬스터)입니다.',
+            '예를 들어 <code class="font-mono text-amber-300">Monster</code> 클래스 안에 <code class="font-mono">name, hp</code> 변수와 <code class="font-mono">TakeDamage()</code> 메서드를 한 번만 정의해 두면, <code class="font-mono text-purple-400">new</code> 키워드로 슬라임·고블린·드래곤을 무한히 만들 수 있습니다.',
+            '각 객체는 <strong>자기만의 데이터</strong>를 따로 가집니다. 슬라임 A를 때려도 슬라임 B의 체력은 그대로 유지됩니다!'
+          ],
+          unityTip: 'Unity에서 만드는 모든 C# 스크립트 파일 하나하나가 곧 클래스(class Player : MonoBehaviour)입니다! Unity의 프리팹(Prefab)으로 몬스터를 씬에 여러 마리 복제하는 것이 바로 클래스에서 객체를 찍어내는 OOP 원리 그대로입니다.',
+          exampleCode: `// 몬스터 설계도 (클래스)
+class Monster
+{
+    public string name;
+    public int hp;
+
+    public void TakeDamage(int dmg)
+    {
+        hp -= dmg;
+        Console.WriteLine($"{name} 피격! 남은 HP: {hp}");
+    }
+}
+
+// 설계도로 실제 몬스터 객체 2마리 생성 (new)
+Monster slime = new Monster();
+slime.name = "초록 슬라임";
+slime.hp = 30;
+
+Monster goblin = new Monster();
+goblin.name = "고블린 전사";
+goblin.hp = 60;
+
+slime.TakeDamage(10);  // 슬라임 HP만 20으로 감소!`,
+          quizzes: [
+            {
+              id: 's6_q1',
+              type: 'fill',
+              badge: '빈칸 채우기',
+              question: 'Monster 클래스 설계도로 실제 몬스터 객체를 생성할 때 사용하는 핵심 키워드를 채우세요.',
+              codeParts: ['Monster boss = ', ' Monster();'],
+              blanks: ['new'],
+              choices: ['new', 'class', 'void', 'int'],
+              explanation: '클래스로부터 실제 메모리에 새로운 객체(인스턴스)를 생성할 때는 반드시 new 키워드를 사용합니다.'
+            },
+            {
+              id: 's6_q2',
+              type: 'output',
+              badge: '결과 맞히기',
+              question: 'slimeA만 공격받았을 때, 마지막 줄에서 출력되는 slimeB.hp의 값은 얼마일까요?',
+              code: `Monster slimeA = new Monster();
+slimeA.hp = 50;
+Monster slimeB = new Monster();
+slimeB.hp = 50;
+
+slimeA.hp -= 20;
+Console.WriteLine(slimeB.hp);`,
+              options: ['30', '50', '0', '70'],
+              answerIndex: 1,
+              explanation: 'slimeA와 slimeB는 같은 설계도(Monster)에서 나왔지만 서로 독립된 객체입니다. slimeA의 체력이 깎여도 slimeB의 체력은 그대로 50입니다!'
+            },
+            {
+              id: 's6_q3',
+              type: 'bug',
+              badge: '버그 찾기',
+              question: '객체 생성 문법이 잘못되어 에러가 발생하는 줄을 찾아 탭하세요!',
+              lines: [
+                'Monster dragon = Monster();',
+                'dragon.name = "레드 드래곤";',
+                'dragon.hp = 300;',
+                'Console.WriteLine(dragon.name);'
+              ],
+              bugLineIndex: 0,
+              explanation: '1번 줄에서 객체를 생성할 때 new 키워드가 빠졌습니다! Monster dragon = new Monster(); 로 작성해야 합니다.'
+            }
+          ]
+        }
+      ];
+
+      /* =====================================================================
+       * 4. 미니 연습장 게임 로직 템플릿 & 스마트폰 퀵 키패드
+       * ===================================================================== */
+      const PLAYGROUND_TEMPLATES = [
+        {
+          id: 'hit',
+          label: '⚔️ 캐릭터 피격',
+          code: `string hero = "기사 루나";
+int hp = 100;
+int damage = 35;
+
+hp = hp - damage;
+Console.WriteLine($"{hero}가 {damage} 데미지를 입었습니다!");
+Console.WriteLine("남은 체력: " + hp);
+
+if (hp <= 0)
+{
+    Console.WriteLine("GAME OVER...");
+}
+else if (hp <= 40)
+{
+    Console.WriteLine("위험! 포션을 사용하세요!");
+}
+else
+{
+    Console.WriteLine("아직 거뜬합니다!");
+}`
+        },
+        {
+          id: 'wave',
+          label: '👾 몬스터 생성',
+          code: `int waveCount = 5;
+Console.WriteLine("=== 1스테이지 웨이브 시작 ===");
+
+for (int i = 1; i <= waveCount; i++)
+{
+    Console.WriteLine($"슬라임 #{i} 소환 완료!");
+}
+
+Console.WriteLine("모든 몬스터가 등장했습니다!");`
+        },
+        {
+          id: 'inv',
+          label: '🎒 인벤토리 출력',
+          code: `string[] items = { "체력 포션", "강철 검", "마법 반지" };
+Console.WriteLine("보유 아이템 수: " + items.Length);
+
+for (int i = 0; i < items.Length; i++)
+{
+    Console.WriteLine($"[{i}] {items[i]}");
+}`
+        },
+        {
+          id: 'levelup',
+          label: '⭐ 레벨업 계산',
+          code: `int level = 1;
+int exp = 230;
+int atk = 15;
+
+while (exp >= 100)
+{
+    exp -= 100;
+    level++;
+    atk += 5;
+    Console.WriteLine($"레벨 업! Lv.{level} 달성 (공격력: {atk})");
+}
+
+Console.WriteLine($"남은 경험치: {exp}");`
+        },
+        {
+          id: 'method',
+          label: '⚡ 데미지 메서드',
+          code: `int CalcDamage(int atk, bool isCrit)
+{
+    if (isCrit)
+    {
+        return atk * 2;
+    }
+    return atk;
+}
+
+int normal = CalcDamage(25, false);
+int crit = CalcDamage(25, true);
+Console.WriteLine("일반 공격: " + normal);
+Console.WriteLine("치명타 공격: " + crit);`
+        }
+      ];
+
+      const QUICK_KEYS = [
+        { label: ';', insert: ';' },
+        { label: '{ }', insert: '{\n    \n}', cursorOffset: -2 },
+        { label: '( )', insert: '()', cursorOffset: -1 },
+        { label: '=', insert: ' = ' },
+        { label: '==', insert: ' == ' },
+        { label: '" "', insert: '""', cursorOffset: -1 },
+        { label: 'int ', insert: 'int ' },
+        { label: 'if ', insert: 'if ()\n{\n    \n}', cursorOffset: -9 },
+        { label: 'for', insert: 'for (int i = 0; i < 3; i++)\n{\n    \n}', cursorOffset: -2 },
+        { label: 'WriteLine()', insert: 'Console.WriteLine("");', cursorOffset: -3 }
+      ];
+
+      /* =====================================================================
+       * 5. 문법 사전 (치트시트) 데이터
+       * ===================================================================== */
+      const DICTIONARY_ITEMS = [
+        {
+          keyword: 'int',
+          category: '자료형',
+          meaning: '소수점이 없는 정수 데이터를 저장합니다.',
+          code: 'int hp = 100;\nint score = 0;',
+          unityNote: '체력, 레벨, 골드, 스테이지 번호 등 딱 떨어지는 숫자에 사용해요.'
+        },
+        {
+          keyword: 'float',
+          category: '자료형',
+          meaning: '소수점이 있는 실수를 저장하며 숫자 끝에 f를 붙입니다.',
+          code: 'float moveSpeed = 5.5f;\nfloat coolTime = 1.2f;',
+          unityNote: 'Unity 좌표(x, y, z), 이동 속도, 타이머(Time.deltaTime)의 기본 자료형이에요.'
+        },
+        {
+          keyword: 'string',
+          category: '자료형',
+          meaning: '큰따옴표("")로 감싼 문자열(글자)을 저장합니다.',
+          code: 'string heroName = "용사";\nstring msg = $"안녕, {heroName}!";',
+          unityNote: '캐릭터 이름, NPC 대사, UI 텍스트 표시, 태그(Tag) 비교에 쓰여요.'
+        },
+        {
+          keyword: 'bool',
+          category: '자료형',
+          meaning: '참(true) 또는 거짓(false) 두 가지 상태만 저장합니다.',
+          code: 'bool isGrounded = true;\nbool isGameOver = false;',
+          unityNote: '땅에 닿았는지, 무적 상태인지, 문이 열렸는지 켜고 끄는 스위치 역할이에요.'
+        },
+        {
+          keyword: 'if / else if / else',
+          category: '조건/반복',
+          meaning: '조건의 참·거짓에 따라 서로 다른 코드를 실행합니다.',
+          code: 'if (hp <= 0) {\n    Console.WriteLine("패배");\n} else {\n    Console.WriteLine("생존");\n}',
+          unityNote: '키 입력 감지, 충돌 판정, 승패 결정 등 게임의 모든 규칙을 만듭니다.'
+        },
+        {
+          keyword: 'for',
+          category: '조건/반복',
+          meaning: '정해진 횟수만큼 코드를 반복 실행합니다.',
+          code: 'for (int i = 0; i < 5; i++) {\n    Console.WriteLine(i);\n}',
+          unityNote: '몬스터 N마리 소환, 인벤토리 슬롯 순회, 맵 타일 생성에 자주 써요.'
+        },
+        {
+          keyword: 'while',
+          category: '조건/반복',
+          meaning: '조건이 참인 동안 계속 반복합니다. 종료 조건이 필수입니다.',
+          code: 'while (ammo > 0) {\n    ammo--;\n}',
+          unityNote: '경험치 연속 레벨업 계산이나 코루틴(IEnumerator) 대기 루프에 활용해요.'
+        },
+        {
+          keyword: '배열 (Type[])',
+          category: '배열/메서드',
+          meaning: '같은 자료형 데이터를 고정된 개수만큼 묶어 관리합니다.',
+          code: 'string[] slots = { "검", "포션" };\nConsole.WriteLine(slots[0]);',
+          unityNote: '인덱스는 0부터 시작! 개수는 .Length로 확인합니다.'
+        },
+        {
+          keyword: 'List<T>',
+          category: '배열/메서드',
+          meaning: '데이터를 자유롭게 추가(Add)·삭제(Remove)하는 가변 목록입니다.',
+          code: 'List<string> bag = new List<string>();\nbag.Add("열쇠");\nConsole.WriteLine(bag.Count);',
+          unityNote: '아이템 인벤토리, 현재 필드의 적 목록 관리에 가장 많이 쓰여요.'
+        },
+        {
+          keyword: 'void',
+          category: '배열/메서드',
+          meaning: '메서드가 실행 후 돌려줄 값(return)이 없음을 뜻합니다.',
+          code: 'void Attack() {\n    Console.WriteLine("공격!");\n}',
+          unityNote: 'Unity의 Start(), Update()와 버튼 클릭 이벤트 메서드가 모두 void형이에요.'
+        },
+        {
+          keyword: 'return',
+          category: '배열/메서드',
+          meaning: '메서드의 계산 결과를 호출한 곳으로 돌려주고 메서드를 끝냅니다.',
+          code: 'int Add(int a, int b) {\n    return a + b;\n}',
+          unityNote: '최종 데미지 계산, 남은 거리 반환, 조건 미달 시 조기 종료(return;)에 쓰여요.'
+        },
+        {
+          keyword: 'class & new',
+          category: '클래스/유니티',
+          meaning: 'class는 객체 설계도이며, new로 실제 객체(인스턴스)를 만듭니다.',
+          code: 'class Slime { public int hp = 30; }\nSlime s = new Slime();',
+          unityNote: 'Unity의 모든 C# 스크립트는 클래스이며, 프리팹 복제가 곧 객체 생성 원리예요.'
+        },
+        {
+          keyword: 'public / private',
+          category: '클래스/유니티',
+          meaning: '다른 클래스나 외부에서 변수·메서드에 접근할 수 있는지 정합니다.',
+          code: 'public int maxHp = 100;\nprivate int currentHp;',
+          unityNote: 'Unity에서는 public 변수나 [SerializeField] private 변수가 에디터 Inspector에 표시돼요.'
+        },
+        {
+          keyword: 'Start() / Update()',
+          category: '클래스/유니티',
+          meaning: 'Unity에서 Start는 시작 시 1회, Update는 매 프레임 자동 실행됩니다.',
+          code: 'void Start() { hp = 100; }\nvoid Update() { /* 이동 입력 처리 */ }',
+          unityNote: '초기 설정은 Start(), 캐릭터 이동이나 키 입력 감지는 Update()에 작성해요.'
+        },
+        {
+          keyword: 'Console.WriteLine / Debug.Log',
+          category: '클래스/유니티',
+          meaning: '변수 값이나 메시지를 콘솔 창에 출력해 동작을 확인합니다.',
+          code: 'Console.WriteLine("테스트");\nDebug.Log("Unity 로그!");',
+          unityNote: '일반 C#은 Console.WriteLine(), Unity 에디터에서는 Debug.Log()를 사용합니다.'
+        },
+        {
+          keyword: '== / != / <= / >=',
+          category: '연산자',
+          meaning: '두 값을 비교해 참(true) 또는 거짓(false)을 돌려줍니다.',
+          code: 'if (hp == 0) { ... }\nif (name != "") { ... }',
+          unityNote: '대입(=)과 같음 비교(==)를 헷갈리지 않는 것이 C# 입문의 핵심이에요!'
+        },
+        {
+          keyword: '&& / || / !',
+          category: '연산자',
+          meaning: '여러 조건을 결합(AND, OR)하거나 반대로 뒤집습니다(NOT).',
+          code: 'if (hp > 0 && hasKey) { ... }\nif (!isAlive) { ... }',
+          unityNote: '"살아 있고(&&) 열쇠가 있을 때"처럼 복합적인 게임 조건을 표현해요.'
+        },
+        {
+          keyword: '+= / -= / ++',
+          category: '연산자',
+          meaning: '현재 변수 값에 숫자를 더하거나 빼서 다시 저장하는 축약 표현입니다.',
+          code: 'score += 10; // score = score + 10\nhp -= 5;\nlevel++;     // 1 증가',
+          unityNote: '점수 획득, 체력 감소, 콤보 카운트 증가 등 게임 로직에서 매일 쓰입니다.'
+        }
+      ];
+
+      /* =====================================================================
+       * 6. 앱 상태 관리 & localStorage 자동 저장
+       * ===================================================================== */
+      const STORAGE_KEY = 'csharp_game_quest_v1';
+      const LEVELS = [
+        { level: 1, minXp: 0, title: '새싹 개발자' },
+        { level: 2, minXp: 90, title: '코드 견습생' },
+        { level: 3, minXp: 200, title: '스크립트 탐험가' },
+        { level: 4, minXp: 340, title: '인디 게임 메이커' },
+        { level: 5, minXp: 500, title: 'Unity 예비 마스터' },
+        { level: 6, minXp: 650, title: 'C# 1인 개발자' }
+      ];
+
+      const defaultProgress = () => ({
+        xp: 0,
+        solvedQuizzes: {},   // { 's1_q1': true }
+        simTried: {},        // { '1': true }
+        soundEnabled: true
+      });
+
+      let progress = loadProgress();
+      let currentTab = 'learn';
+      let activeStageId = null;
+      let activeSubTab = 'concept';
+      let currentQuizIndex = 0;
+      let activeTemplateId = PLAYGROUND_TEMPLATES[0].id;
+      let activeDictCategory = '전체';
+      let waveTimerId = null; // 3단계 반복문 애니메이션 타이머 관리
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultProgress();
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaultProgress(),
+            ...parsed,
+            solvedQuizzes: parsed.solvedQuizzes || {},
+            simTried: parsed.simTried || {}
+          };
+        } catch (e) {
+          return defaultProgress();
+        }
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+        } catch (e) {
+          // 프라이빗 브라우징 등 저장 불가 시 무시
+        }
+        updateHeaderStats();
+      }
+
+      function getLevelInfo(xp) {
+        let current = LEVELS[0];
+        for (const lv of LEVELS) {
+          if (xp >= lv.minXp) current = lv;
+        }
+        return current;
+      }
+
+      function getStageQuizProgress(stage) {
+        let solved = 0;
+        for (const q of stage.quizzes) {
+          if (progress.solvedQuizzes[q.id]) solved++;
+        }
+        return { solved, total: stage.quizzes.length, completed: solved === stage.quizzes.length };
+      }
+
+      function awardXP(amount, reasonText) {
+        const oldLv = getLevelInfo(progress.xp).level;
+        progress.xp += amount;
+        const newLv = getLevelInfo(progress.xp);
+        saveProgress();
+
+        showToast(`+${amount} XP! ${reasonText}`, 'emerald');
+        if (newLv.level > oldLv) {
+          setTimeout(() => {
+            SoundFX.levelUp();
+            showToast(`🎉 레벨 업! Lv.${newLv.level} ${newLv.title}`, 'indigo');
+          }, 450);
+        }
+      }
+
+      function markSimulatorTried(stageId) {
+        if (!progress.simTried[stageId]) {
+          progress.simTried[stageId] = true;
+          awardXP(15, '라이브 시뮬레이터 체험 완료');
+        }
+      }
+
+      /* =====================================================================
+       * 7. 토스트 & 헤더 UI 업데이트
+       * ===================================================================== */
+      function showToast(message, tone = 'emerald') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const styles = tone === 'indigo'
+          ? 'bg-indigo-600/95 border-indigo-400 text-white shadow-indigo-500/30'
+          : tone === 'rose'
+            ? 'bg-rose-600/95 border-rose-400 text-white shadow-rose-500/30'
+            : 'bg-emerald-500/95 border-emerald-300 text-slate-950 shadow-emerald-500/30';
+
+        el.className = `px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-extrabold shadow-xl animate-pop ${styles}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2100);
+      }
+
+      function updateHeaderStats() {
+        const lv = getLevelInfo(progress.xp);
+        document.getElementById('header-level-title').textContent = `Lv.${lv.level} ${lv.title}`;
+        document.getElementById('header-xp').textContent = `${progress.xp} XP`;
+
+        const totalQuizzes = STAGES.reduce((acc, s) => acc + s.quizzes.length, 0);
+        const solvedCount = Object.keys(progress.solvedQuizzes).length;
+        const pct = Math.round((solvedCount / totalQuizzes) * 100);
+
+        document.getElementById('header-progress-bar').style.width = `${pct}%`;
+        document.getElementById('header-progress-text').textContent = `${pct}%`;
+
+        SoundFX.enabled = progress.soundEnabled !== false;
+        document.getElementById('sound-icon').textContent = SoundFX.enabled ? '🔊' : '🔇';
+      }
+
+      /* =====================================================================
+       * 8. 탭 전환 및 로드맵 렌더링
+       * ===================================================================== */
+      function switchTab(tabName) {
+        currentTab = tabName;
+        SoundFX.tap();
+
+        ['learn', 'playground', 'dictionary'].forEach(t => {
+          const sec = document.getElementById(`tab-${t}`);
+          if (t === tabName) {
+            sec.classList.remove('hidden');
+          } else {
+            sec.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl transition bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+            : 'nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl transition text-slate-400 hover:text-slate-200 border border-transparent';
+        });
+
+        if (tabName === 'learn' && !activeStageId) {
+          renderRoadmap();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderRoadmap() {
+        const container = document.getElementById('roadmap-cards');
+        container.innerHTML = '';
+
+        let completedStages = 0;
+
+        STAGES.forEach((stage) => {
+          const qStat = getStageQuizProgress(stage);
+          if (qStat.completed) completedStages++;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `w-full text-left rounded-2xl p-4 border transition active:scale-[0.985] ${
+            qStat.completed
+              ? 'bg-emerald-950/25 border-emerald-500/40 hover:border-emerald-400/70'
+              : 'bg-slate-900 border-slate-800 hover:border-indigo-500/50'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 ${
+                qStat.completed ? 'bg-emerald-500/20 border border-emerald-500/30' : 'bg-slate-800/90 border border-slate-700/60'
+              }">
+                ${stage.icon}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] font-bold ${qStat.completed ? 'text-emerald-400' : 'text-indigo-400'}">
+                    STEP ${stage.id}
+                  </span>
+                  ${qStat.completed
+                    ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">✓ 완료</span>'
+                    : `<span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 font-mono text-[10px] font-bold">퀴즈 ${qStat.solved}/${qStat.total}</span>`
+                  }
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">${stage.title}</h3>
+                <p class="text-xs text-slate-400 mt-0.5 line-clamp-1">${stage.shortDesc}</p>
+              </div>
+              <span class="text-slate-500 text-sm shrink-0">›</span>
+            </div>
+          `;
+
+          card.addEventListener('click', () => openStage(stage.id));
+          container.appendChild(card);
+        });
+
+        document.getElementById('roadmap-completed-count').textContent = `${completedStages}/${STAGES.length}`;
+      }
+
+      /* =====================================================================
+       * 9. 단계 상세 화면 (개념 / 라이브 시뮬레이터 / 터치 퀴즈)
+       * ===================================================================== */
+      function openStage(stageId) {
+        if (waveTimerId) {
+          clearInterval(waveTimerId);
+          waveTimerId = null;
+        }
+        SoundFX.tap();
+        activeStageId = stageId;
+        currentQuizIndex = 0;
+
+        const stage = STAGES.find(s => s.id === stageId);
+        if (!stage) return;
+
+        document.getElementById('learn-roadmap-view').classList.add('hidden');
+        document.getElementById('learn-detail-view').classList.remove('hidden');
+
+        document.getElementById('detail-stage-badge').textContent = `STEP ${stage.id} / 6`;
+        document.getElementById('detail-icon').textContent = stage.icon;
+        document.getElementById('detail-title').textContent = stage.title;
+        document.getElementById('detail-subtitle').textContent = stage.shortDesc;
+
+        document.getElementById('detail-concept-body').innerHTML = stage.concepts.map(c => `<p>${c}</p>`).join('');
+        document.getElementById('detail-unity-tip').textContent = stage.unityTip;
+        document.getElementById('detail-code-filename').textContent = stage.filename;
+        document.getElementById('detail-example-code').innerHTML = highlightCSharp(stage.exampleCode);
+
+        updateSubtabQuizBadge(stage);
+        switchSubTab('concept');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function closeStage() {
+        if (waveTimerId) {
+          clearInterval(waveTimerId);
+          waveTimerId = null;
+        }
+        SoundFX.tap();
+        activeStageId = null;
+        document.getElementById('learn-detail-view').classList.add('hidden');
+        document.getElementById('learn-roadmap-view').classList.remove('hidden');
+        renderRoadmap();
+      }
+
+      function updateSubtabQuizBadge(stage) {
+        const stat = getStageQuizProgress(stage);
+        const badge = document.getElementById('subtab-quiz-badge');
+        badge.textContent = `${stat.solved}/${stat.total}`;
+        badge.className = stat.completed
+          ? 'font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300'
+          : 'font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300';
+      }
+
+      function switchSubTab(subtab) {
+        if (waveTimerId) {
+          clearInterval(waveTimerId);
+          waveTimerId = null;
+        }
+        activeSubTab = subtab;
+        SoundFX.tap();
+
+        ['concept', 'simulator', 'quiz'].forEach(st => {
+          document.getElementById(`subview-${st}`).classList.toggle('hidden', st !== subtab);
+        });
+
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          const active = btn.dataset.subtab === subtab;
+          btn.className = active
+            ? 'subtab-btn py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+            : 'subtab-btn py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-slate-200';
+        });
+
+        const stage = STAGES.find(s => s.id === activeStageId);
+        if (!stage) return;
+
+        if (subtab === 'simulator') {
+          renderSimulator(stage.id);
+        } else if (subtab === 'quiz') {
+          renderQuizView(stage);
+        }
+      }
+
+      /* =====================================================================
+       * 10. 6단계별 인터랙티브 라이브 게임 미니 시뮬레이터
+       *     (변수/조건 조작 -> 실시간 C# 코드 반영 + RPG 화면 즉시 반응)
+       * ===================================================================== */
+      function renderSimulator(stageId) {
+        const mount = document.getElementById('simulator-mount');
+        mount.innerHTML = '';
+
+        if (stageId === 1) renderSimStage1(mount);
+        else if (stageId === 2) renderSimStage2(mount);
+        else if (stageId === 3) renderSimStage3(mount);
+        else if (stageId === 4) renderSimStage4(mount);
+        else if (stageId === 5) renderSimStage5(mount);
+        else if (stageId === 6) renderSimStage6(mount);
+      }
+
+      // [STEP 1 시뮬레이터] 캐릭터 능력치 변수 조작
+      function renderSimStage1(mount) {
+        const state = { name: '용사 루나', hp: 85, speed: 5.5, isAlive: true };
+        const names = ['용사 루나', '마법사 카이', '궁수 레아', '기사 아서'];
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 실시간 연동 C# 코드</span>
+              <span class="font-mono text-[10px] text-slate-400">HeroStats.cs</span>
+            </div>
+            <pre class="p-3.5 overflow-x-auto code-scroll font-mono text-xs leading-relaxed"><code id="sim1-code"></code></pre>
+          </div>
+
+          <!-- 미니 RPG 캐릭터 카드 -->
+          <div id="sim1-stage" class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">🎮 미니 RPG 게임 화면</span>
+              <span id="sim1-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"></span>
+            </div>
+            <div class="flex items-center gap-4 bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+              <div id="sim1-avatar" class="w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-3xl shrink-0 transition-all duration-300">
+                🧙‍♂️
+              </div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="sim1-name-display" class="font-extrabold text-white text-sm truncate"></span>
+                  <span id="sim1-speed-badge" class="font-mono text-[11px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg"></span>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px] font-mono">
+                    <span class="text-slate-400">HP</span>
+                    <span id="sim1-hp-text" class="font-bold text-emerald-400"></span>
+                  </div>
+                  <div class="h-3 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="sim1-hp-bar" class="h-full rounded-full transition-all duration-300"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="sim1-console" class="rounded-xl bg-black/50 border border-slate-800/80 px-3 py-2 font-mono text-[11px] text-emerald-300"></div>
+          </div>
+
+          <!-- 컨트롤 패널 -->
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-slate-300 flex justify-between">
+                <span>string heroName (캐릭터 이름)</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2" id="sim1-name-btns"></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-slate-300">int hp (체력)</span>
+                <span id="sim1-hp-val" class="font-mono font-bold text-emerald-400">85</span>
+              </div>
+              <input id="sim1-hp-slider" type="range" min="0" max="100" value="85" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-slate-300">float moveSpeed (이동 속도)</span>
+                <span id="sim1-speed-val" class="font-mono font-bold text-sky-400">5.5f</span>
+              </div>
+              <input id="sim1-speed-slider" type="range" min="10" max="100" value="55" class="w-full" />
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs font-bold text-slate-300">bool isAlive (생존 여부)</span>
+              <button id="sim1-alive-toggle" type="button"
+                class="px-4 py-2 rounded-xl font-mono text-xs font-extrabold transition active:scale-95"></button>
+            </div>
+          </div>
+        `;
+
+        const nameContainer = document.getElementById('sim1-name-btns');
+        names.forEach(n => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = n;
+          btn.dataset.name = n;
+          btn.className = 'py-2 rounded-xl text-xs font-bold border transition active:scale-95';
+          btn.addEventListener('click', () => {
+            SoundFX.tap();
+            state.name = n;
+            markSimulatorTried(1);
+            update();
+          });
+          nameContainer.appendChild(btn);
+        });
+
+        function update() {
+          const code = `string heroName = "${state.name}";
+int hp = ${state.hp};
+float moveSpeed = ${state.speed.toFixed(1)}f;
+bool isAlive = ${state.isAlive};`;
+
+          document.getElementById('sim1-code').innerHTML = highlightCSharp(code);
+          document.getElementById('sim1-name-display').textContent = state.name;
+          document.getElementById('sim1-hp-val').textContent = state.hp;
+          document.getElementById('sim1-hp-text').textContent = `${state.hp} / 100`;
+          document.getElementById('sim1-speed-val').textContent = `${state.speed.toFixed(1)}f`;
+          document.getElementById('sim1-speed-badge').textContent = `SPD ${state.speed.toFixed(1)} ${state.speed >= 7.5 ? '⚡질주' : state.speed <= 2.5 ? '🐢느림' : '🏃보통'}`;
+
+          const bar = document.getElementById('sim1-hp-bar');
+          bar.style.width = `${state.hp}%`;
+          bar.className = `h-full rounded-full transition-all duration-300 ${
+            state.hp <= 25 ? 'bg-rose-500' : state.hp <= 55 ? 'bg-amber-400' : 'bg-emerald-500'
+          }`;
+
+          const avatar = document.getElementById('sim1-avatar');
+          const statusPill = document.getElementById('sim1-status-pill');
+          if (!state.isAlive || state.hp === 0) {
+            avatar.textContent = '💀';
+            avatar.className = 'w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-3xl shrink-0 grayscale';
+            statusPill.textContent = '전투 불능 (false)';
+            statusPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300';
+          } else {
+            avatar.textContent = state.name.includes('마법사') ? '🔮' : state.name.includes('궁수') ? '🏹' : state.name.includes('기사') ? '🛡️' : '🧙‍♂️';
+            avatar.className = 'w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-3xl shrink-0';
+            statusPill.textContent = '활동 중 (true)';
+            statusPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300';
+          }
+
+          const toggleBtn = document.getElementById('sim1-alive-toggle');
+          toggleBtn.textContent = state.isAlive ? 'true (생존)' : 'false (기절)';
+          toggleBtn.className = state.isAlive
+            ? 'px-4 py-2 rounded-xl font-mono text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 active:scale-95 transition'
+            : 'px-4 py-2 rounded-xl font-mono text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40 active:scale-95 transition';
+
+          nameContainer.querySelectorAll('button').forEach(b => {
+            const active = b.dataset.name === state.name;
+            b.className = active
+              ? 'py-2 rounded-xl text-xs font-bold border bg-indigo-500/25 border-indigo-400 text-white active:scale-95 transition'
+              : 'py-2 rounded-xl text-xs font-bold border bg-slate-950 border-slate-800 text-slate-400 active:scale-95 transition';
+          });
+
+          document.getElementById('sim1-console').textContent =
+            `> [${state.name}] HP:${state.hp}, 속도:${state.speed.toFixed(1)}f, 생존:${state.isAlive}`;
+        }
+
+        document.getElementById('sim1-hp-slider').addEventListener('input', (e) => {
+          state.hp = Number(e.target.value);
+          state.isAlive = state.hp > 0;
+          markSimulatorTried(1);
+          update();
+        });
+
+        document.getElementById('sim1-speed-slider').addEventListener('input', (e) => {
+          state.speed = Number(e.target.value) / 10;
+          markSimulatorTried(1);
+          update();
+        });
+
+        document.getElementById('sim1-alive-toggle').addEventListener('click', () => {
+          SoundFX.tap();
+          state.isAlive = !state.isAlive;
+          if (!state.isAlive) state.hp = 0;
+          else if (state.hp === 0) state.hp = 50;
+          document.getElementById('sim1-hp-slider').value = state.hp;
+          markSimulatorTried(1);
+          update();
+        });
+
+        update();
+      }
+
+      // [STEP 2 시뮬레이터] 조건문(if/else) & 치명타 전투 판정
+      function renderSimStage2(mount) {
+        const state = { hp: 80, damage: 30, isCrit: false };
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 실시간 조건 분기 하이라이트</span>
+              <span class="font-mono text-[10px] text-slate-400">BattleRule.cs</span>
+            </div>
+            <div id="sim2-code-lines" class="p-3.5 font-mono text-xs space-y-1 overflow-x-auto code-scroll"></div>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">⚔️ 실시간 전투 판정 화면</span>
+              <span id="sim2-branch-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"></span>
+            </div>
+
+            <div class="relative flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl p-4 overflow-hidden">
+              <div class="text-center">
+                <div class="text-3xl">👹</div>
+                <div class="text-[10px] text-slate-400 mt-1 font-bold">고블린</div>
+              </div>
+              <div class="flex flex-col items-center">
+                <span id="sim2-atk-preview" class="font-mono text-xs font-extrabold text-amber-400"></span>
+                <span class="text-slate-600 text-lg">━━▶</span>
+              </div>
+              <div id="sim2-hero-box" class="relative text-center">
+                <div id="sim2-float-dmg" class="hidden absolute -top-5 left-1/2 -translate-x-1/2 font-mono text-sm font-extrabold text-rose-400 whitespace-nowrap"></div>
+                <div id="sim2-hero-icon" class="text-3xl">🛡️</div>
+                <div class="text-[10px] text-slate-300 mt-1 font-bold">용사</div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-slate-400">피격 후 예상 체력</span>
+                <span id="sim2-result-hp" class="font-bold"></span>
+              </div>
+              <div class="h-3 bg-slate-800 rounded-full overflow-hidden">
+                <div id="sim2-hp-bar" class="h-full rounded-full transition-all duration-300"></div>
+              </div>
+            </div>
+
+            <div id="sim2-console" class="rounded-xl bg-black/50 border border-slate-800 px-3 py-2 font-mono text-[11px]"></div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-slate-300">현재 체력 (hp)</span>
+                <span id="sim2-hp-val" class="font-mono font-bold text-emerald-400">80</span>
+              </div>
+              <input id="sim2-hp-slider" type="range" min="10" max="100" value="80" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-slate-300">기본 데미지 (damage)</span>
+                <span id="sim2-dmg-val" class="font-mono font-bold text-orange-400">30</span>
+              </div>
+              <input id="sim2-dmg-slider" type="range" min="5" max="60" value="30" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button id="sim2-crit-toggle" type="button"
+                class="py-3 rounded-xl text-xs font-extrabold border transition active:scale-95"></button>
+              <button id="sim2-attack-btn" type="button"
+                class="py-3 rounded-xl bg-rose-500 text-white text-xs font-extrabold shadow-lg shadow-rose-500/20 active:scale-95 transition">
+                💥 공격 시뮬레이션!
+              </button>
+            </div>
+          </div>
+        `;
+
+        function update(withAnimation = false) {
+          const finalDmg = state.isCrit ? state.damage * 2 : state.damage;
+          const afterHp = state.hp - finalDmg;
+          const clampedHp = Math.max(0, afterHp);
+
+          let branch = 'else';
+          let logMsg = '안전하게 버텼습니다!';
+          let badgeText = 'else 분기 실행';
+          let badgeCls = 'bg-emerald-500/20 text-emerald-300';
+
+          if (afterHp <= 0) {
+            branch = 'if';
+            logMsg = 'GAME OVER... 용사가 쓰러졌습니다.';
+            badgeText = 'if (hp <= 0) 실행!';
+            badgeCls = 'bg-rose-500/20 text-rose-300';
+          } else if (afterHp <= 30) {
+            branch = 'elseif';
+            logMsg = '위험! 체력이 30 이하입니다. 포션 필요!';
+            badgeText = 'else if (hp <= 30) 실행!';
+            badgeCls = 'bg-amber-500/20 text-amber-300';
+          }
+
+          const codeBlocks = [
+            { text: `int hp = ${state.hp};  int damage = ${state.damage};  bool isCrit = ${state.isCrit};`, active: false },
+            { text: `if (isCrit) damage = damage * 2; // 최종 데미지: ${finalDmg}`, active: state.isCrit },
+            { text: `hp = hp - damage; // 결과: ${afterHp}`, active: false },
+            { text: `if (hp <= 0) { Console.WriteLine("GAME OVER"); }`, active: branch === 'if' },
+            { text: `else if (hp <= 30) { Console.WriteLine("위험! 포션 필요"); }`, active: branch === 'elseif' },
+            { text: `else { Console.WriteLine("안전하게 버팀!"); }`, active: branch === 'else' }
+          ];
+
+          document.getElementById('sim2-code-lines').innerHTML = codeBlocks.map(b => `
+            <div class="px-2 py-1 rounded-lg transition ${b.active ? 'bg-emerald-500/15 border-l-2 border-emerald-400' : 'opacity-75'}">
+              ${highlightCSharp(b.text)}
+            </div>
+          `).join('');
+
+          document.getElementById('sim2-hp-val').textContent = state.hp;
+          document.getElementById('sim2-dmg-val').textContent = state.damage;
+          document.getElementById('sim2-atk-preview').textContent = state.isCrit ? `CRIT -${finalDmg}!` : `-${finalDmg}`;
+
+          const critBtn = document.getElementById('sim2-crit-toggle');
+          critBtn.textContent = state.isCrit ? '⚡ 치명타 ON (2배)' : '치명타 OFF (1배)';
+          critBtn.className = state.isCrit
+            ? 'py-3 rounded-xl text-xs font-extrabold border bg-amber-500/20 border-amber-400 text-amber-300 active:scale-95 transition'
+            : 'py-3 rounded-xl text-xs font-extrabold border bg-slate-950 border-slate-700 text-slate-400 active:scale-95 transition';
+
+          const badge = document.getElementById('sim2-branch-badge');
+          badge.textContent = badgeText;
+          badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeCls}`;
+
+          document.getElementById('sim2-result-hp').textContent = `${state.hp} → ${afterHp} HP`;
+          document.getElementById('sim2-result-hp').className = `font-bold ${
+            branch === 'if' ? 'text-rose-400' : branch === 'elseif' ? 'text-amber-400' : 'text-emerald-400'
+          }`;
+
+          const bar = document.getElementById('sim2-hp-bar');
+          bar.style.width = `${clampedHp}%`;
+          bar.className = `h-full rounded-full transition-all duration-300 ${
+            branch === 'if' ? 'bg-rose-500' : branch === 'elseif' ? 'bg-amber-400' : 'bg-emerald-500'
+          }`;
+
+          document.getElementById('sim2-hero-icon').textContent = branch === 'if' ? '💀' : branch === 'elseif' ? '😰' : '🛡️';
+          document.getElementById('sim2-console').innerHTML = `<span class="${branch === 'if' ? 'text-rose-400' : branch === 'elseif' ? 'text-amber-300' : 'text-emerald-300'}">&gt; ${logMsg}</span>`;
+
+          if (withAnimation) {
+            SoundFX.hit();
+            const heroBox = document.getElementById('sim2-hero-box');
+            heroBox.classList.remove('animate-hit');
+            void heroBox.offsetWidth;
+            heroBox.classList.add('animate-hit');
+
+            const dmgFloat = document.getElementById('sim2-float-dmg');
+            dmgFloat.textContent = state.isCrit ? `CRIT -${finalDmg}!` : `-${finalDmg}`;
+            dmgFloat.classList.remove('hidden', 'animate-float-dmg');
+            void dmgFloat.offsetWidth;
+            dmgFloat.classList.add('animate-float-dmg');
+          }
+        }
+
+        document.getElementById('sim2-hp-slider').addEventListener('input', (e) => {
+          state.hp = Number(e.target.value);
+          markSimulatorTried(2);
+          update(false);
+        });
+        document.getElementById('sim2-dmg-slider').addEventListener('input', (e) => {
+          state.damage = Number(e.target.value);
+          markSimulatorTried(2);
+          update(false);
+        });
+        document.getElementById('sim2-crit-toggle').addEventListener('click', () => {
+          SoundFX.tap();
+          state.isCrit = !state.isCrit;
+          markSimulatorTried(2);
+          update(false);
+        });
+        document.getElementById('sim2-attack-btn').addEventListener('click', () => {
+          markSimulatorTried(2);
+          update(true);
+        });
+
+        update(false);
+      }
+
+      // [STEP 3 시뮬레이터] 반복문 몬스터 웨이브 생성기
+      function renderSimStage3(mount) {
+        const state = { count: 5, monsterType: '슬라임', emoji: '🟢' };
+        const monsters = [
+          { name: '슬라임', emoji: '🟢' },
+          { name: '고블린', emoji: '👺' },
+          { name: '스켈레톤', emoji: '💀' }
+        ];
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 실시간 연동 for 반복문</span>
+              <span id="sim3-loop-idx" class="font-mono text-[11px] text-amber-300">대기 중</span>
+            </div>
+            <pre class="p-3.5 overflow-x-auto code-scroll font-mono text-xs leading-relaxed"><code id="sim3-code"></code></pre>
+          </div>
+
+          <!-- 몬스터 소환 아레나 -->
+          <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">👾 몬스터 스폰 필드</span>
+              <span id="sim3-spawn-count" class="font-mono text-xs font-bold text-emerald-400">0마리 소환됨</span>
+            </div>
+            <div id="sim3-arena" class="min-h-[86px] rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-wrap items-center justify-center gap-2.5">
+              <span class="text-xs text-slate-500">아래 '반복문 실행' 버튼을 눌러보세요!</span>
+            </div>
+            <div id="sim3-console" class="max-h-24 overflow-y-auto code-scroll rounded-xl bg-black/50 border border-slate-800 p-2.5 font-mono text-[11px] text-emerald-300 space-y-0.5">
+              <div class="text-slate-500">// 실행 로그가 순서대로 찍힙니다.</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-slate-300">int waveCount (소환할 마리 수)</span>
+                <span id="sim3-count-val" class="font-mono font-bold text-emerald-400">5마리</span>
+              </div>
+              <input id="sim3-count-slider" type="range" min="1" max="8" value="5" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2" id="sim3-type-btns"></div>
+
+            <button id="sim3-run-btn" type="button"
+              class="w-full py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 active:scale-95 transition">
+              ▶ for 반복문 실행 (몬스터 웨이브 소환!)
+            </button>
+          </div>
+        `;
+
+        const typeBtns = document.getElementById('sim3-type-btns');
+        monsters.forEach(m => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.type = m.name;
+          btn.textContent = `${m.emoji} ${m.name}`;
+          btn.addEventListener('click', () => {
+            SoundFX.tap();
+            state.monsterType = m.name;
+            state.emoji = m.emoji;
+            updateCode();
+          });
+          typeBtns.appendChild(btn);
+        });
+
+        function updateCode() {
+          const code = `int waveCount = ${state.count};
+for (int i = 1; i <= waveCount; i++)
+{
+    Console.WriteLine($"${state.monsterType} #{i} 소환!");
+}`;
+          document.getElementById('sim3-code').innerHTML = highlightCSharp(code);
+          document.getElementById('sim3-count-val').textContent = `${state.count}마리`;
+
+          typeBtns.querySelectorAll('button').forEach(b => {
+            const active = b.dataset.type === state.monsterType;
+            b.className = active
+              ? 'py-2 rounded-xl text-xs font-bold border bg-indigo-500/25 border-indigo-400 text-white active:scale-95 transition'
+              : 'py-2 rounded-xl text-xs font-bold border bg-slate-950 border-slate-800 text-slate-400 active:scale-95 transition';
+          });
+        }
+
+        function runWave() {
+          if (waveTimerId) clearInterval(waveTimerId);
+          markSimulatorTried(3);
+
+          const arena = document.getElementById('sim3-arena');
+          const logBox = document.getElementById('sim3-console');
+          arena.innerHTML = '';
+          logBox.innerHTML = '';
+
+          let i = 1;
+          const total = state.count;
+          document.getElementById('sim3-spawn-count').textContent = `0 / ${total}`;
+
+          function step() {
+            if (i > total) {
+              clearInterval(waveTimerId);
+              waveTimerId = null;
+              document.getElementById('sim3-loop-idx').textContent = `완료 (총 ${total}회 실행)`;
+              return;
+            }
+            SoundFX.beep(350 + i * 45, 0.06, 'triangle', 0.05);
+            document.getElementById('sim3-loop-idx').textContent = `현재 반복: i = ${i}`;
+            document.getElementById('sim3-spawn-count').textContent = `${i} / ${total} 소환됨`;
+
+            const mob = document.createElement('div');
+            mob.className = 'animate-pop flex flex-col items-center px-2.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/35';
+            mob.innerHTML = `<span class="text-2xl">${state.emoji}</span><span class="font-mono text-[10px] text-emerald-300 font-bold">#${i}</span>`;
+            arena.appendChild(mob);
+
+            const line = document.createElement('div');
+            line.textContent = `> [i=${i}] ${state.monsterType} #${i} 소환!`;
+            logBox.appendChild(line);
+            logBox.scrollTop = logBox.scrollHeight;
+            i++;
+          }
+
+          step();
+          if (total > 1) {
+            waveTimerId = setInterval(step, 320);
+          }
+        }
+
+        document.getElementById('sim3-count-slider').addEventListener('input', (e) => {
+          state.count = Number(e.target.value);
+          updateCode();
+        });
+        document.getElementById('sim3-run-btn').addEventListener('click', runWave);
+
+        updateCode();
+      }
+
+      // [STEP 4 시뮬레이터] List<string> RPG 인벤토리 관리
+      function renderSimStage4(mount) {
+        const items = ['체력 포션', '강철 검'];
+        const catalog = [
+          { name: '체력 포션', icon: '🧪' },
+          { name: '불의 검', icon: '🔥' },
+          { name: '마법 방패', icon: '🛡️' },
+          { name: '황금 열쇠', icon: '🔑' }
+        ];
+        let selectedIdx = 0;
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 실시간 List&lt;string&gt; 상태 코드</span>
+              <span id="sim4-count-code" class="font-mono text-[11px] text-amber-300"></span>
+            </div>
+            <pre class="p-3.5 overflow-x-auto code-scroll font-mono text-xs leading-relaxed"><code id="sim4-code"></code></pre>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">🎒 RPG 인벤토리 (칸을 탭하면 삭제!)</span>
+              <span class="text-[10px] text-slate-400">최대 6칸</span>
+            </div>
+            <div id="sim4-grid" class="grid grid-cols-3 gap-2"></div>
+            <div id="sim4-console" class="rounded-xl bg-black/50 border border-slate-800 px-3 py-2 font-mono text-[11px] text-emerald-300"></div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+            <div class="text-xs font-bold text-slate-300">➕ bag.Add(...) 아이템 줍기</div>
+            <div id="sim4-add-btns" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        `;
+
+        const addBtns = document.getElementById('sim4-add-btns');
+        catalog.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-xs font-bold text-slate-200 active:scale-95 transition flex items-center justify-center gap-1.5';
+          btn.innerHTML = `<span>${item.icon}</span> <span>Add("${item.name}")</span>`;
+          btn.addEventListener('click', () => {
+            if (items.length >= 6) {
+              SoundFX.wrong();
+              showToast('인벤토리가 가득 찼어요! 슬롯을 탭해 비워보세요.', 'rose');
+              return;
+            }
+            SoundFX.heal();
+            items.push(item.name);
+            selectedIdx = items.length - 1;
+            markSimulatorTried(4);
+            update(`bag.Add("${item.name}") → [${selectedIdx}]번 칸에 저장됨!`);
+          });
+          addBtns.appendChild(btn);
+        });
+
+        function getIcon(name) {
+          const found = catalog.find(c => c.name === name);
+          if (found) return found.icon;
+          if (name.includes('검')) return '⚔️';
+          return '📦';
+        }
+
+        function update(lastAction = '인벤토리 준비 완료! 아이템을 추가하거나 칸을 탭해 보세요.') {
+          const formattedItems = items.map(x => `"${x}"`).join(', ');
+          const peekLine = items.length > 0
+            ? `Console.WriteLine(bag[0]); // "${items[0]}"`
+            : `// 인벤토리가 비어 있어요!`;
+
+          const code = `List<string> bag = new List<string> { ${formattedItems} };
+Console.WriteLine("개수: " + bag.Count); // ${items.length}
+${peekLine}`;
+
+          document.getElementById('sim4-code').innerHTML = highlightCSharp(code);
+          document.getElementById('sim4-count-code').textContent = `bag.Count == ${items.length}`;
+          document.getElementById('sim4-console').textContent = `> ${lastAction}`;
+
+          const grid = document.getElementById('sim4-grid');
+          grid.innerHTML = '';
+
+          for (let i = 0; i < 6; i++) {
+            const slot = document.createElement('button');
+            slot.type = 'button';
+            if (i < items.length) {
+              slot.className = 'animate-pop relative p-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 hover:border-rose-400/60 flex flex-col items-center justify-center gap-1 active:scale-95 transition';
+              slot.innerHTML = `
+                <span class="absolute top-1 left-1.5 font-mono text-[10px] font-bold text-indigo-300">[${i}]</span>
+                <span class="absolute top-1 right-1.5 text-[10px] text-rose-400/80">✕</span>
+                <span class="text-xl mt-1">${getIcon(items[i])}</span>
+                <span class="text-[11px] font-bold text-slate-200 truncate w-full text-center">${items[i]}</span>
+              `;
+              slot.addEventListener('click', () => {
+                SoundFX.tap();
+                const removed = items.splice(i, 1)[0];
+                markSimulatorTried(4);
+                update(`bag.RemoveAt(${i}) → "${removed}" 삭제! 뒤 아이템들이 앞으로 당겨졌어요.`);
+              });
+            } else {
+              slot.className = 'p-2.5 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 flex flex-col items-center justify-center min-h-[72px] opacity-50 cursor-default';
+              slot.innerHTML = `<span class="font-mono text-[10px] text-slate-600">[${i}] 빈 칸</span>`;
+            }
+            grid.appendChild(slot);
+          }
+        }
+
+        update();
+      }
+
+      // [STEP 5 시뮬레이터] 메서드 호출 & 매개변수 전달 체험
+      function renderSimStage5(mount) {
+        let hp = 100;
+        let lastCalled = null; // 'damage' | 'heal'
+        let lastParam = 0;
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 호출 시 반응하는 메서드 코드</span>
+              <span class="font-mono text-[10px] text-slate-400">HeroActions.cs</span>
+            </div>
+            <div id="sim5-code-wrap" class="p-3.5 font-mono text-xs space-y-2 overflow-x-auto code-scroll"></div>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">⚡ 스킬 버튼 = 메서드 호출</span>
+              <span id="sim5-hp-badge" class="font-mono text-xs font-extrabold text-emerald-400">HP: 100 / 100</span>
+            </div>
+            <div class="h-3.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="sim5-hp-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+            </div>
+            <div id="sim5-console" class="rounded-xl bg-black/50 border border-slate-800 px-3 py-2 font-mono text-[11px] text-sky-300">
+              &gt; 아래 버튼을 눌러 메서드를 호출해 보세요!
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+            <div class="text-xs font-bold text-slate-300">매개변수 값을 바꿔가며 같은 메서드 재사용하기</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-act="dmg" data-val="15" type="button"
+                class="sim5-btn py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-mono text-xs font-extrabold active:scale-95 transition">
+                TakeDamage(15)
+              </button>
+              <button data-act="dmg" data-val="35" type="button"
+                class="sim5-btn py-3 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-mono text-xs font-extrabold active:scale-95 transition">
+                TakeDamage(35)
+              </button>
+              <button data-act="heal" data-val="25" type="button"
+                class="sim5-btn py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-extrabold active:scale-95 transition">
+                Heal(25)
+              </button>
+              <button data-act="reset" data-val="100" type="button"
+                class="sim5-btn py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-mono text-xs font-bold active:scale-95 transition">
+                HP 초기화 (100)
+              </button>
+            </div>
+          </div>
+        `;
+
+        function renderCode() {
+          const dmgBlock = `int TakeDamage(int dmg)  // 전달된 값: ${lastCalled === 'damage' ? lastParam : '대기'}
+{
+    hp = Math.Max(0, hp - dmg);
+    return hp; // 현재 반환값: ${hp}
+}`;
+          const healBlock = `void Heal(int amount)    // 전달된 값: ${lastCalled === 'heal' ? lastParam : '대기'}
+{
+    hp = Math.Min(100, hp + amount);
+}`;
+          document.getElementById('sim5-code-wrap').innerHTML = `
+            <div class="p-2.5 rounded-xl border transition ${lastCalled === 'damage' ? 'bg-rose-500/15 border-rose-400' : 'bg-slate-900/50 border-slate-800'}">
+              <pre class="leading-relaxed">${highlightCSharp(dmgBlock)}</pre>
+            </div>
+            <div class="p-2.5 rounded-xl border transition ${lastCalled === 'heal' ? 'bg-emerald-500/15 border-emerald-400' : 'bg-slate-900/50 border-slate-800'}">
+              <pre class="leading-relaxed">${highlightCSharp(healBlock)}</pre>
+            </div>
+          `;
+        }
+
+        function updateBar(msg) {
+          document.getElementById('sim5-hp-badge').textContent = `HP: ${hp} / 100`;
+          const bar = document.getElementById('sim5-hp-bar');
+          bar.style.width = `${hp}%`;
+          bar.className = `h-full rounded-full transition-all duration-300 ${
+            hp <= 25 ? 'bg-rose-500' : hp <= 55 ? 'bg-amber-400' : 'bg-emerald-500'
+          }`;
+          document.getElementById('sim5-console').textContent = `> ${msg}`;
+          renderCode();
+        }
+
+        mount.querySelectorAll('.sim5-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.act;
+            const val = Number(btn.dataset.val);
+            markSimulatorTried(5);
+            if (act === 'dmg') {
+              SoundFX.hit();
+              hp = Math.max(0, hp - val);
+              lastCalled = 'damage';
+              lastParam = val;
+              updateBar(`TakeDamage(${val}) 호출 → return 값: ${hp} HP`);
+            } else if (act === 'heal') {
+              SoundFX.heal();
+              hp = Math.min(100, hp + val);
+              lastCalled = 'heal';
+              lastParam = val;
+              updateBar(`Heal(${val}) 호출 → 체력이 ${hp} HP로 회복됨 (void)`);
+            } else {
+              SoundFX.tap();
+              hp = 100;
+              lastCalled = null;
+              updateBar('체력을 100 HP로 초기화했습니다.');
+            }
+          });
+        });
+
+        renderCode();
+      }
+
+      // [STEP 6 시뮬레이터] 클래스(설계도) -> 독립 객체(new Monster) 찍어내기
+      function renderSimStage6(mount) {
+        const instances = [
+          { id: 1, varName: 'slime1', name: '슬라임', emoji: '🟢', hp: 30, maxHp: 30 }
+        ];
+        let nextId = 2;
+
+        mount.innerHTML = `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">⚡ 클래스 설계도 & 생성된 객체 코드</span>
+              <span class="font-mono text-[10px] text-amber-300">class Monster</span>
+            </div>
+            <pre class="p-3.5 overflow-x-auto code-scroll font-mono text-xs leading-relaxed"><code id="sim6-code"></code></pre>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-300">🏗️ 생성된 몬스터 객체 (개별 공격해 보세요!)</span>
+              <span id="sim6-obj-count" class="font-mono text-[11px] text-emerald-400"></span>
+            </div>
+            <div id="sim6-arena" class="space-y-2"></div>
+            <div id="sim6-console" class="rounded-xl bg-black/50 border border-slate-800 px-3 py-2 font-mono text-[11px] text-emerald-300"></div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+            <div class="text-xs font-bold text-slate-300">✨ new Monster()로 새 객체 찍어내기 (최대 4마리)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-name="슬라임" data-emoji="🟢" data-hp="30" type="button"
+                class="sim6-spawn py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-400 text-xs font-bold text-slate-200 active:scale-95 transition">
+                🟢 슬라임
+              </button>
+              <button data-name="고블린" data-emoji="👺" data-hp="60" type="button"
+                class="sim6-spawn py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-400 text-xs font-bold text-slate-200 active:scale-95 transition">
+                👺 고블린
+              </button>
+              <button data-name="드래곤" data-emoji="🐉" data-hp="120" type="button"
+                class="sim6-spawn py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-rose-400 text-xs font-bold text-slate-200 active:scale-95 transition">
+                🐉 드래곤
+              </button>
+            </div>
+          </div>
+        `;
+
+        function update(logText = '같은 Monster 클래스로 만든 객체라도 각자 독립된 HP를 가집니다!') {
+          const lines = [
+            `class Monster { public string name; public int hp; }`,
+            `// 현재 메모리에 생성된 객체들:`
+          ];
+          instances.forEach(m => {
+            lines.push(`Monster ${m.varName} = new Monster(); // name="${m.name}", hp=${m.hp}`);
+          });
+          document.getElementById('sim6-code').innerHTML = highlightCSharp(lines.join('\n'));
+          document.getElementById('sim6-obj-count').textContent = `총 ${instances.length}개 인스턴스`;
+          document.getElementById('sim6-console').textContent = `> ${logText}`;
+
+          const arena = document.getElementById('sim6-arena');
+          arena.innerHTML = '';
+
+          instances.forEach(m => {
+            const pct = Math.max(0, Math.round((m.hp / m.maxHp) * 100));
+            const row = document.createElement('div');
+            row.className = 'animate-pop flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800';
+            row.innerHTML = `
+              <div class="text-2xl shrink-0">${m.hp <= 0 ? '💨' : m.emoji}</div>
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white truncate">${m.name} <span class="font-mono text-[10px] text-indigo-400">(${m.varName})</span></span>
+                  <span class="font-mono text-[11px] ${m.hp <= 0 ? 'text-slate-500' : 'text-emerald-400'}">${m.hp}/${m.maxHp}</span>
+                </div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full ${m.hp <= 0 ? 'bg-slate-600' : 'bg-emerald-500'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <button type="button" ${m.hp <= 0 ? 'disabled' : ''}
+                class="px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0 transition active:scale-95 ${
+                  m.hp <= 0
+                    ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    : 'bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:bg-rose-500/30'
+                }">
+                ${m.hp <= 0 ? '처치됨' : '⚔️ -20'}
+              </button>
+            `;
+            const hitBtn = row.querySelector('button');
+            hitBtn.addEventListener('click', () => {
+              if (m.hp <= 0) return;
+              SoundFX.hit();
+              m.hp = Math.max(0, m.hp - 20);
+              markSimulatorTried(6);
+              update(`${m.varName}.TakeDamage(20) → ${m.varName}의 체력만 ${m.hp}으로 줄었어요!`);
+            });
+            arena.appendChild(row);
+          });
+        }
+
+        mount.querySelectorAll('.sim6-spawn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (instances.length >= 4) {
+              SoundFX.wrong();
+              showToast('최대 4마리까지 생성할 수 있어요!', 'rose');
+              return;
+            }
+            SoundFX.heal();
+            const name = btn.dataset.name;
+            const hp = Number(btn.dataset.hp);
+            const prefix = name === '슬라임' ? 'slime' : name === '고블린' ? 'goblin' : 'dragon';
+            const varName = `${prefix}${nextId++}`;
+            instances.push({ id: nextId, varName, name, emoji: btn.dataset.emoji, hp, maxHp: hp });
+            markSimulatorTried(6);
+            update(`new Monster() 실행! 독립된 객체 '${varName}'이 생성되었습니다.`);
+          });
+        });
+
+        update();
+      }
+
+      /* =====================================================================
+       * 11. 터치 퀴즈 엔진 (빈칸 채우기 / 결과 맞히기 / 버그 줄 탭하기)
+       * ===================================================================== */
+      function renderQuizView(stage) {
+        const dots = document.getElementById('quiz-dots');
+        dots.innerHTML = '';
+
+        stage.quizzes.forEach((q, idx) => {
+          const solved = Boolean(progress.solvedQuizzes[q.id]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = solved ? '✓' : String(idx + 1);
+          btn.className = `w-8 h-8 rounded-xl font-mono text-xs font-extrabold transition active:scale-95 ${
+            idx === currentQuizIndex
+              ? 'bg-indigo-500 text-white ring-2 ring-indigo-300/60'
+              : solved
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : 'bg-slate-800 text-slate-400'
+          }`;
+          btn.addEventListener('click', () => {
+            SoundFX.tap();
+            currentQuizIndex = idx;
+            renderQuizView(stage);
+          });
+          dots.appendChild(btn);
+        });
+
+        const quiz = stage.quizzes[currentQuizIndex];
+        const mount = document.getElementById('quiz-mount');
+        const alreadySolved = Boolean(progress.solvedQuizzes[quiz.id]);
+
+        mount.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4 animate-fade-up';
+
+        const headerHtml = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 text-[11px] font-extrabold">
+              Q${currentQuizIndex + 1}. ${quiz.badge}
+            </span>
+            ${alreadySolved
+              ? '<span class="text-[11px] font-bold text-emerald-400">✓ 완료됨 (+30 XP)</span>'
+              : '<span class="text-[11px] font-mono text-amber-300">+30 XP 보상</span>'
+            }
+          </div>
+          <p class="text-sm font-bold text-white leading-relaxed">${quiz.question}</p>
+        `;
+
+        card.innerHTML = headerHtml;
+        const body = document.createElement('div');
+        body.className = 'space-y-3';
+        card.appendChild(body);
+
+        const feedbackBox = document.createElement('div');
+        feedbackBox.className = 'hidden rounded-2xl p-4 space-y-2 text-xs sm:text-sm leading-relaxed';
+        card.appendChild(feedbackBox);
+
+        function showFeedback(isCorrect, customHint = '') {
+          feedbackBox.classList.remove('hidden');
+          if (isCorrect) {
+            SoundFX.correct();
+            if (!progress.solvedQuizzes[quiz.id]) {
+              progress.solvedQuizzes[quiz.id] = true;
+              awardXP(30, '퀴즈 정답!');
+              const stat = getStageQuizProgress(stage);
+              if (stat.completed) {
+                setTimeout(() => awardXP(40, `STEP ${stage.id} 완전 정복 보너스!`), 700);
+              }
+              updateSubtabQuizBadge(stage);
+              // 인디케이터 점 갱신
+              dots.children[currentQuizIndex].textContent = '✓';
+            }
+
+            const hasNext = currentQuizIndex < stage.quizzes.length - 1;
+            feedbackBox.className = 'rounded-2xl p-4 space-y-3 text-xs sm:text-sm leading-relaxed bg-emerald-950/50 border border-emerald-500/40 animate-fade-up';
+            feedbackBox.innerHTML = `
+              <div class="font-extrabold text-emerald-400 flex items-center gap-1.5">🎉 정답입니다!</div>
+              <p class="text-slate-200">${quiz.explanation}</p>
+              <button id="btn-quiz-next" type="button"
+                class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+                ${hasNext ? '다음 문제로 →' : (stage.id < STAGES.length ? `STEP ${stage.id + 1} 다음 단계로 이동 →` : '🏆 로드맵으로 돌아가기')}
+              </button>
+            `;
+            feedbackBox.querySelector('#btn-quiz-next').addEventListener('click', () => {
+              if (hasNext) {
+                currentQuizIndex++;
+                renderQuizView(stage);
+              } else if (stage.id < STAGES.length) {
+                openStage(stage.id + 1);
+              } else {
+                closeStage();
+              }
+            });
+          } else {
+            SoundFX.wrong();
+            feedbackBox.className = 'rounded-2xl p-4 space-y-2 text-xs sm:text-sm leading-relaxed bg-rose-950/40 border border-rose-500/40 animate-fade-up';
+            feedbackBox.innerHTML = `
+              <div class="font-extrabold text-rose-400">🤔 아쉬워요! 다시 한 번 생각해 볼까요?</div>
+              <p class="text-slate-200">${customHint || quiz.explanation}</p>
+            `;
+          }
+        }
+
+        // ---- 유형 1: 코드 블록 탭해서 빈칸 채우기 ----
+        if (quiz.type === 'fill') {
+          const filled = new Array(quiz.blanks.length).fill(null);
+
+          const codeWrap = document.createElement('div');
+          codeWrap.className = 'rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs sm:text-sm leading-loose overflow-x-auto code-scroll whitespace-pre';
+
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'grid grid-cols-2 gap-2';
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.textContent = '정답 확인하기';
+          checkBtn.className = 'w-full py-3.5 rounded-xl bg-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/20 active:scale-95 transition';
+
+          function redrawFill() {
+            codeWrap.innerHTML = '';
+            quiz.codeParts.forEach((part, idx) => {
+              const span = document.createElement('span');
+              span.innerHTML = highlightCSharp(part);
+              codeWrap.appendChild(span);
+
+              if (idx < quiz.blanks.length) {
+                const slot = document.createElement('button');
+                slot.type = 'button';
+                const val = filled[idx];
+                slot.textContent = val ? val : '___';
+                slot.className = val
+                  ? 'inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 mx-0.5 rounded-lg bg-indigo-500/30 border border-indigo-400 text-white font-mono font-bold active:scale-95 transition'
+                  : 'inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 mx-0.5 rounded-lg bg-slate-800 border border-dashed border-emerald-400/70 text-emerald-300 font-mono text-xs';
+                slot.addEventListener('click', () => {
+                  if (filled[idx]) {
+                    SoundFX.tap();
+                    filled[idx] = null;
+                    redrawFill();
+                  }
+                });
+                codeWrap.appendChild(slot);
+              }
+            });
+
+            chipsWrap.innerHTML = '';
+            quiz.choices.forEach(choice => {
+              const used = filled.includes(choice);
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.textContent = choice;
+              chip.className = used
+                ? 'py-3 rounded-xl font-mono text-sm font-bold bg-slate-800/50 border border-slate-700 text-slate-500 transition'
+                : 'py-3 rounded-xl font-mono text-sm font-bold bg-slate-950 border border-slate-700 hover:border-emerald-400 text-emerald-300 active:scale-95 transition';
+              chip.addEventListener('click', () => {
+                SoundFX.tap();
+                const emptyIdx = filled.indexOf(null);
+                if (emptyIdx !== -1) {
+                  filled[emptyIdx] = choice;
+                } else {
+                  filled[filled.length - 1] = choice;
+                }
+                redrawFill();
+              });
+              chipsWrap.appendChild(chip);
+            });
+          }
+
+          checkBtn.addEventListener('click', () => {
+            if (filled.includes(null)) {
+              SoundFX.wrong();
+              showToast('아래 코드 블록을 탭해 빈칸을 먼저 채워주세요!', 'rose');
+              return;
+            }
+            const isCorrect = quiz.blanks.every((ans, i) => filled[i] === ans);
+            showFeedback(isCorrect);
+          });
+
+          body.appendChild(codeWrap);
+          body.appendChild(chipsWrap);
+          body.appendChild(checkBtn);
+          redrawFill();
+        }
+
+        // ---- 유형 2: 실행 결과 맞히기 ----
+        else if (quiz.type === 'output') {
+          const pre = document.createElement('pre');
+          pre.className = 'rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto code-scroll';
+          pre.innerHTML = `<code>${highlightCSharp(quiz.code)}</code>`;
+          body.appendChild(pre);
+
+          const optGrid = document.createElement('div');
+          optGrid.className = 'grid grid-cols-2 gap-2.5';
+          quiz.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'py-3.5 px-3 rounded-xl bg-slate-950 border border-slate-700 hover:border-indigo-400 text-sm font-mono font-bold text-slate-100 active:scale-95 transition';
+            btn.textContent = opt;
+            btn.addEventListener('click', () => {
+              const isCorrect = idx === quiz.answerIndex;
+              optGrid.querySelectorAll('button').forEach((b, bi) => {
+                if (bi === idx) {
+                  b.className = isCorrect
+                    ? 'py-3.5 px-3 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-sm font-mono font-extrabold text-emerald-200 transition'
+                    : 'py-3.5 px-3 rounded-xl bg-rose-500/20 border-2 border-rose-400 text-sm font-mono font-bold text-rose-200 transition';
+                } else {
+                  b.className = 'py-3.5 px-3 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-slate-400 transition';
+                }
+              });
+              showFeedback(isCorrect);
+            });
+            optGrid.appendChild(btn);
+          });
+          body.appendChild(optGrid);
+        }
+
+        // ---- 유형 3: 버그(오류) 있는 줄 직접 탭해서 찾기 ----
+        else if (quiz.type === 'bug') {
+          const hint = document.createElement('div');
+          hint.className = 'text-[11px] text-amber-300 font-semibold';
+          hint.textContent = '👇 오류가 있는 코드 줄을 손가락으로 직접 탭하세요!';
+          body.appendChild(hint);
+
+          const listWrap = document.createElement('div');
+          listWrap.className = 'rounded-xl bg-slate-950 border border-slate-800 p-2 space-y-1.5';
+
+          quiz.lines.forEach((lineText, idx) => {
+            const rowBtn = document.createElement('button');
+            rowBtn.type = 'button';
+            rowBtn.className = 'w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-indigo-400 active:scale-[0.99] transition font-mono text-xs sm:text-sm';
+            rowBtn.innerHTML = `
+              <span class="text-slate-500 text-xs w-4 shrink-0 select-none">${idx + 1}</span>
+              <span class="flex-1 overflow-x-auto code-scroll whitespace-pre">${highlightCSharp(lineText)}</span>
+            `;
+            rowBtn.addEventListener('click', () => {
+              const isCorrect = idx === quiz.bugLineIndex;
+              listWrap.querySelectorAll('button').forEach((b, bi) => {
+                if (bi === idx) {
+                  b.className = isCorrect
+                    ? 'w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 font-mono text-xs sm:text-sm transition'
+                    : 'w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl bg-rose-500/20 border-2 border-rose-400 font-mono text-xs sm:text-sm transition';
+                } else {
+                  b.className = 'w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl bg-slate-900/50 border border-slate-800 font-mono text-xs sm:text-sm opacity-75 transition';
+                }
+              });
+              showFeedback(
+                isCorrect,
+                isCorrect ? '' : `${idx + 1}번 줄은 문법적으로 정상입니다! 다른 줄에 숨어 있는 오류를 찾아보세요.`
+              );
+            });
+            listWrap.appendChild(rowBtn);
+          });
+          body.appendChild(listWrap);
+        }
+
+        mount.appendChild(card);
+      }
+
+      /* =====================================================================
+       * 12. 미니 연습장 (템플릿 + 퀵 키패드 + 경량 C# 인터프리터 & 오류 힌트)
+       * ===================================================================== */
+      function initPlayground() {
+        const chipBox = document.getElementById('pg-template-chips');
+        const quickBox = document.getElementById('pg-quick-keys');
+        const editor = document.getElementById('pg-editor');
+
+        // 템플릿 칩 생성
+        function renderTemplateChips() {
+          chipBox.innerHTML = '';
+          PLAYGROUND_TEMPLATES.forEach(tpl => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = tpl.id === activeTemplateId;
+            btn.className = active
+              ? 'px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition active:scale-95'
+              : 'px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-slate-950 border border-slate-800 text-slate-300 hover:border-slate-600 transition active:scale-95';
+            btn.textContent = tpl.label;
+            btn.addEventListener('click', () => {
+              SoundFX.tap();
+              activeTemplateId = tpl.id;
+              editor.value = tpl.code;
+              updateLineCount();
+              renderTemplateChips();
+              runPlaygroundCode();
+            });
+            chipBox.appendChild(btn);
+          });
+        }
+
+        // 퀵 키패드 버튼 생성
+        QUICK_KEYS.forEach(k => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = k.label;
+          btn.className = 'py-2.5 px-1.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/50 text-emerald-300 font-mono text-xs font-bold active:scale-95 transition truncate';
+          btn.addEventListener('click', () => {
+            SoundFX.tap();
+            insertAtCursor(editor, k.insert, k.cursorOffset || 0);
+            updateLineCount();
+          });
+          quickBox.appendChild(btn);
+        });
+
+        function updateLineCount() {
+          const lines = editor.value.split('\n').length;
+          document.getElementById('pg-line-count').textContent = `${lines}줄`;
+        }
+
+        editor.value = PLAYGROUND_TEMPLATES[0].code;
+        updateLineCount();
+        renderTemplateChips();
+
+        editor.addEventListener('input', updateLineCount);
+        document.getElementById('btn-pg-run').addEventListener('click', runPlaygroundCode);
+        document.getElementById('btn-pg-reset').addEventListener('click', () => {
+          SoundFX.tap();
+          const tpl = PLAYGROUND_TEMPLATES.find(t => t.id === activeTemplateId) || PLAYGROUND_TEMPLATES[0];
+          editor.value = tpl.code;
+          updateLineCount();
+          showToast('선택한 템플릿 코드로 되돌렸어요.', 'emerald');
+        });
+        document.getElementById('btn-pg-clear-console').addEventListener('click', () => {
+          SoundFX.tap();
+          document.getElementById('pg-console-output').innerHTML = '<p class="text-slate-500">// 콘솔이 비워졌습니다.</p>';
+          document.getElementById('pg-status-dot').className = 'w-2 h-2 rounded-full bg-slate-500';
+        });
+      }
+
+      // 에디터 커서 위치에 텍스트 삽입 (모바일 키보드 편의)
+      function insertAtCursor(textarea, text, cursorOffset) {
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const val = textarea.value;
+        textarea.value = val.substring(0, start) + text + val.substring(end);
+        const newPos = start + text.length + cursorOffset;
+        textarea.focus();
+        textarea.setSelectionRange(newPos, newPos);
+      }
+
+      // 경량 C# 기초 구문 검사기 (세미콜론, 괄호, 대소문자 등 초보자 친화 오류 진단)
+      function lintBasicCSharp(source) {
+        const lines = source.split('\n');
+        let braceDepth = 0;
+        let parenDepth = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const lineNo = i + 1;
+          const rawLine = lines[i];
+
+          // 문자열 및 주석 스캔 (닫히지 않은 따옴표 체크)
+          let inStr = false;
+          let clean = '';
+          for (let c = 0; c < rawLine.length; c++) {
+            const ch = rawLine[c];
+            const next = rawLine[c + 1];
+            if (!inStr && ch === '/' && next === '/') break; // 한 줄 주석 끝
+            if (ch === '"' && rawLine[c - 1] !== '\\') {
+              inStr = !inStr;
+              clean += '"';
+              continue;
+            }
+            if (!inStr) {
+              clean += ch;
+              if (ch === '{') braceDepth++;
+              else if (ch === '}') braceDepth--;
+              else if (ch === '(') parenDepth++;
+              else if (ch === ')') parenDepth--;
+            }
+          }
+
+          if (inStr) {
+            return `${lineNo}번째 줄에 큰따옴표(")가 닫히지 않았어요! 문자열 앞뒤를 " "로 감싸주세요.`;
+          }
+
+          if (braceDepth < 0) {
+            return `${lineNo}번째 줄에 닫는 중괄호(})가 너무 많아요! { 와 } 짝이 맞는지 확인해 주세요.`;
+          }
+          if (parenDepth < 0) {
+            return `${lineNo}번째 줄에 닫는 소괄호())가 너무 많아요! ( 와 ) 짝이 맞는지 확인해 주세요.`;
+          }
+
+          const trimmed = clean.trim();
+          if (!trimmed) continue;
+
+          // 대소문자 실수 힌트
+          if (/console\.writeline/i.test(trimmed) && !/Console\.WriteLine/.test(trimmed)) {
+            return `${lineNo}번째 줄: C#은 대소문자를 구분해요! Console.WriteLine (C, W, L 대문자)로 적어보세요.`;
+          }
+
+          // if (a = 1) 대입 실수 감지
+          const ifMatch = trimmed.match(/^if\s*\((.+)\)/) || trimmed.match(/^else\s+if\s*\((.+)\)/);
+          if (ifMatch) {
+            const cond = ifMatch[1];
+            if (/(?<![=!<>])=(?!=)/.test(cond)) {
+              return `${lineNo}번째 줄 조건문 안에 '='가 하나만 쓰였어요! 값을 비교할 때는 '==' (등호 2개)를 사용해야 합니다.`;
+            }
+          }
+
+          // 세미콜론 누락 감지 (제어문 헤더, 메서드 선언, 블록 끝 제외)
+          const endsProperly = /[;{},]$/.test(trimmed);
+          const isControlOrHeader =
+            /^(if|else\s+if|else|for|while|class)\b/.test(trimmed) ||
+            /^(public\s+|private\s+|static\s+)*(void|int|float|double|string|bool)\s+[A-Za-z_]\w*\s*\([^)]*\)\s*$/.test(trimmed);
+
+          if (!endsProperly && !isControlOrHeader) {
+            return `${lineNo}번째 줄 끝에 세미콜론(;)이 빠진 것 같아요! C#에서는 명령문 끝에 ;를 붙여야 합니다.`;
+          }
+        }
+
+        if (braceDepth > 0) {
+          return `열린 중괄호 '{' 중 ${braceDepth}개가 닫히지 않았어요! '}'를 추가해 주세요.`;
+        }
+        if (parenDepth > 0) {
+          return `열린 소괄호 '(' 중 ${parenDepth}개가 닫히지 않았어요! ')'를 추가해 주세요.`;
+        }
+        return null;
+      }
+
+      // 경량 C# -> 안전한 JavaScript 변환기
+      function transpileBasicCSharp(source) {
+        const strings = [];
+
+        // 1단계: 한 줄 주석 제거 및 문자열($"" 및 "")을 안전 플레이스홀더로 분리
+        const lines = source.split('\n');
+        const maskedLines = lines.map(line => {
+          let out = '';
+          let i = 0;
+          while (i < line.length) {
+            if (line[i] === '/' && line[i + 1] === '/') break;
+            if (line[i] === '$' && line[i + 1] === '"') {
+              let content = '';
+              i += 2;
+              while (i < line.length && !(line[i] === '"' && line[i - 1] !== '\\')) {
+                content += line[i++];
+              }
+              i++; // 닫는 따옴표 스킵
+              // 보간 문자열 $"...{expr}..." -> JS 템플릿 리터럴 `...${expr}...`
+              const jsTemplate = '`' + content
+                .replace(/`/g, '\\`')
+                .replace(/\{([^}]+)\}/g, (_, expr) => {
+                  const fixedExpr = expr.replace(/\.Length\b/g, '.length').replace(/\.Count\b/g, '.length');
+                  return '${' + fixedExpr + '}';
+                }) + '`';
+              const idx = strings.push(jsTemplate) - 1;
+              out += `__STR_${idx}__`;
+              continue;
+            }
+            if (line[i] === '"') {
+              let content = '"';
+              i++;
+              while (i < line.length && !(line[i] === '"' && line[i - 1] !== '\\')) {
+                content += line[i++];
+              }
+              content += '"';
+              i++;
+              const idx = strings.push(content) - 1;
+              out += `__STR_${idx}__`;
+              continue;
+            }
+            out += line[i++];
+          }
+          return out;
+        });
+
+        let code = maskedLines.join('\n');
+
+        // 2단계: C# 기초 문법 -> JS 변환
+        code = code.replace(/\b(public|private|static)\s+/g, '');
+        code = code.replace(/\b(\d+(?:\.\d+)?)[fF]\b/g, '$1');
+        code = code.replace(/\bConsole\.WriteLine\s*\(/g, '__print(');
+        code = code.replace(/\bDebug\.Log\s*\(/g, '__print(');
+
+        // List<T> 초기화
+        code = code.replace(/\bList\s*<\s*\w+\s*>\s+([A-Za-z_]\w*)\s*=\s*new\s+List\s*<\s*\w+\s*>\s*(?:\(\s*\))?\s*\{([^}]*)\}/g, 'let $1 = [$2]');
+        code = code.replace(/\bList\s*<\s*\w+\s*>\s+([A-Za-z_]\w*)\s*=\s*new\s+List\s*<\s*\w+\s*>\s*\(\s*\)/g, 'let $1 = []');
+
+        // 배열 초기화 (string[] items = { ... };)
+        code = code.replace(/\b(?:int|float|double|string|bool)\s*\[\s*\]\s+([A-Za-z_]\w*)\s*=\s*(?:new\s+\w+\s*\[\s*\]\s*)?\{([^}]*)\}/g, 'let $1 = [$2]');
+
+        // 메서드 선언 (int CalcDamage(int atk, bool isCrit) -> function CalcDamage(atk, isCrit))
+        code = code.replace(/\b(?:void|int|float|double|string|bool)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g, (_, fnName, params) => {
+          const cleanParams = params.replace(/\b(?:int|float|double|string|bool|var)\s+/g, '');
+          return `function ${fnName}(${cleanParams})`;
+        });
+
+        // 변수 선언 (int hp = 100 -> let hp = 100)
+        code = code.replace(/\b(?:int|float|double|string|bool|var)\s+([A-Za-z_]\w*)/g, 'let $1');
+
+        // 컬렉션 프로퍼티 & 메서드
+        code = code.replace(/\.Length\b/g, '.length');
+        code = code.replace(/\.Count\b/g, '.length');
+        code = code.replace(/\.Add\s*\(/g, '.push(');
+
+        // 무한 루프 보호 가드 삽입
+        code = code.replace(/\b(for|while)\s*\(([^)]*)\)\s*\{/g, '$1 ($2) { __guard();');
+
+        // 3단계: 문자열 복원
+        code = code.replace(/__STR_(\d+)__/g, (_, idx) => strings[Number(idx)]);
+
+        return code;
+      }
+
+      function runPlaygroundCode() {
+        const source = document.getElementById('pg-editor').value;
+        const consoleBox = document.getElementById('pg-console-output');
+        const statusDot = document.getElementById('pg-status-dot');
+
+        consoleBox.innerHTML = '';
+
+        if (!source.trim()) {
+          statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          consoleBox.innerHTML = '<p class="text-amber-300">실행할 코드가 비어 있어요! 상단 템플릿을 선택하거나 코드를 작성해 보세요.</p>';
+          return;
+        }
+
+        // 구문 오류 사전 진단
+        const lintError = lintBasicCSharp(source);
+        if (lintError) {
+          SoundFX.wrong();
+          statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          consoleBox.innerHTML = `
+            <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-1">
+              <div class="text-rose-400 font-bold">⚠️ 문법 오류 힌트</div>
+              <div class="text-rose-200 leading-relaxed">${lintError}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const outputs = [];
+        let loopSteps = 0;
+
+        const __print = (val) => {
+          outputs.push(String(val));
+        };
+        const __guard = () => {
+          loopSteps++;
+          if (loopSteps > 2000) {
+            throw new Error('INFINITE_LOOP');
+          }
+        };
+
+        try {
+          const jsCode = transpileBasicCSharp(source);
+          const runner = new Function('__print', '__guard', jsCode);
+          runner(__print, __guard);
+
+          SoundFX.correct();
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+
+          if (outputs.length === 0) {
+            consoleBox.innerHTML = '<p class="text-slate-400">✓ 에러 없이 실행되었습니다! (출력할 Console.WriteLine 문이 없어요.)</p>';
+          } else {
+            outputs.forEach((line, idx) => {
+              const row = document.createElement('div');
+              row.className = 'flex items-start gap-2 animate-fade-up';
+              row.innerHTML = `<span class="text-slate-600 select-none text-[11px] mt-0.5">${idx + 1}</span><span class="text-emerald-300 break-all">${escapeHtml(line)}</span>`;
+              consoleBox.appendChild(row);
+            });
+          }
+        } catch (err) {
+          SoundFX.wrong();
+          statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          let friendlyMsg = '코드 실행 중 오류가 발생했어요. 오타나 괄호를 확인해 보세요.';
+
+          if (err.message === 'INFINITE_LOOP') {
+            friendlyMsg = '무한 반복이 감지되어 안전하게 중단했어요! for문이나 while문에서 종료 조건(예: i++, exp -= 100)이 제대로 변하는지 확인해 보세요.';
+          } else if (err instanceof ReferenceError) {
+            const match = err.message.match(/([A-Za-z_]\w*) is not defined/);
+            friendlyMsg = match
+              ? `'${match[1]}' 이름을 찾을 수 없어요! 오타가 있거나, int/string 등으로 변수를 먼저 선언했는지 확인해 보세요.`
+              : '선언되지 않은 변수나 메서드를 사용했어요. 스펠링과 대소문자를 확인해 보세요!';
+          } else if (err instanceof SyntaxError) {
+            friendlyMsg = `문법 해석 중 오류가 발생했어요. 따옴표, 중괄호({ }), 세미콜론(;) 위치를 다시 살펴봐 주세요. (${err.message})`;
+          }
+
+          consoleBox.innerHTML = `
+            <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-1">
+              <div class="text-rose-400 font-bold">❌ 실행 오류</div>
+              <div class="text-rose-200 leading-relaxed">${escapeHtml(friendlyMsg)}</div>
+            </div>
+          `;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      /* =====================================================================
+       * 13. 문법 사전 (검색 및 카테고리 필터)
+       * ===================================================================== */
+      function initDictionary() {
+        const categories = ['전체', '자료형', '조건/반복', '배열/메서드', '클래스/유니티', '연산자'];
+        const catWrap = document.getElementById('dict-categories');
+        const searchInput = document.getElementById('dict-search');
+
+        function renderCategories() {
+          catWrap.innerHTML = '';
+          categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = cat === activeDictCategory;
+            btn.className = active
+              ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-500 text-slate-950 transition active:scale-95'
+              : 'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-200 transition active:scale-95';
+            btn.textContent = cat;
+            btn.addEventListener('click', () => {
+              SoundFX.tap();
+              activeDictCategory = cat;
+              renderCategories();
+              renderDictionaryList();
+            });
+            catWrap.appendChild(btn);
+          });
+        }
+
+        function renderDictionaryList() {
+          const query = searchInput.value.trim().toLowerCase();
+          const listWrap = document.getElementById('dict-list');
+          listWrap.innerHTML = '';
+
+          const filtered = DICTIONARY_ITEMS.filter(item => {
+            const matchCat = activeDictCategory === '전체' || item.category === activeDictCategory;
+            const matchQuery = !query ||
+              item.keyword.toLowerCase().includes(query) ||
+              item.meaning.toLowerCase().includes(query) ||
+              item.unityNote.toLowerCase().includes(query) ||
+              item.code.toLowerCase().includes(query);
+            return matchCat && matchQuery;
+          });
+
+          if (filtered.length === 0) {
+            listWrap.innerHTML = `
+              <div class="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center space-y-1.5">
+                <div class="text-2xl">🔍</div>
+                <p class="text-sm font-bold text-slate-300">검색 결과가 없어요</p>
+                <p class="text-xs text-slate-500">다른 키워드(예: int, if, List, Debug)로 검색해 보세요.</p>
+              </div>
+            `;
+            return;
+          }
+
+          filtered.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-sm font-extrabold text-emerald-400">${escapeHtml(item.keyword)}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 text-[10px] font-bold">${item.category}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${item.meaning}</p>
+              <pre class="rounded-xl bg-slate-950 border border-slate-800/90 p-3 font-mono text-xs overflow-x-auto code-scroll leading-relaxed"><code>${highlightCSharp(item.code)}</code></pre>
+              <div class="text-[11px] text-indigo-300/90 bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-3 py-2 leading-relaxed">
+                🎮 <strong>Unity 활용:</strong> ${item.unityNote}
+              </div>
+            `;
+            listWrap.appendChild(card);
+          });
+        }
+
+        searchInput.addEventListener('input', renderDictionaryList);
+        renderCategories();
+        renderDictionaryList();
+      }
+
+      /* =====================================================================
+       * 14. 이벤트 바인딩 및 앱 초기화
+       * ===================================================================== */
+      function bindGlobalEvents() {
+        // 하단 메인 탭
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // 단계 상세 서브 탭
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchSubTab(btn.dataset.subtab));
+        });
+
+        // 상세 뷰 네비게이션 버튼
+        document.getElementById('btn-back-roadmap').addEventListener('click', closeStage);
+        document.getElementById('btn-go-simulator').addEventListener('click', () => switchSubTab('simulator'));
+        document.getElementById('btn-go-quiz').addEventListener('click', () => switchSubTab('quiz'));
+
+        // 효과음 토글
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          progress.soundEnabled = !(progress.soundEnabled !== false);
+          saveProgress();
+          if (progress.soundEnabled) SoundFX.tap();
+          showToast(progress.soundEnabled ? '효과음이 켜졌어요 🔊' : '효과음이 꺼졌어요 🔇', 'indigo');
+        });
+
+        // 초기화 모달 제어 (window.confirm 미사용)
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('btn-open-reset').addEventListener('click', () => {
+          SoundFX.tap();
+          resetModal.classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+          SoundFX.tap();
+          resetModal.classList.add('hidden');
+        });
+        resetModal.addEventListener('click', (e) => {
+          if (e.target === resetModal) resetModal.classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          progress = defaultProgress();
+          saveProgress();
+          resetModal.classList.add('hidden');
+          if (activeStageId) {
+            closeStage();
+          } else {
+            renderRoadmap();
+          }
+          showToast('학습 기록이 초기화되었습니다.', 'rose');
+        });
+      }
+
+      // 초기 실행
+      window.addEventListener('DOMContentLoaded', () => {
+        bindGlobalEvents();
+        updateHeaderStats();
+        renderRoadmap();
+        initPlayground();
+        initDictionary();
+        switchTab('learn');
+      });
+    })();
+  </script>
+</body>
+</html>
+```
